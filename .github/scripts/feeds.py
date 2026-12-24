@@ -70,6 +70,14 @@ def fd(city, url):
     return out
 JOBS = [('NCDR 防災通報', 'cap', cap), ('NASA 熱點', 'fire', fire)] + [(c + '消防局', 'fd', lambda c=c, u=u: fd(c, u)) for c, u in FD]
 
+def track(a, b, now):
+    """同一件案子反覆追：出動隊數增加、狀態改變就記一筆"""
+    if not a: return b
+    b = {**b, 'n': max(a['n'], b['n'])}; t = []
+    if b['n'] > a['n']: t.append(f"出動從 {a['n']} 隊增加到 {b['n']} 隊")
+    if a['st'] and b['st'] and a['st'] != b['st']: t.append(f"狀態從「{a['st']}」變成「{b['st']}」")
+    log = a.get('log', []) + ([dict(t=now, s='，'.join(t))] if t else [])
+    return {**b, 'log': log[-8:]} if log else b
 def cloud(prev, dst):
     """查一輪，和前一輪合併保留 24 小時，寫成一個檔"""
     try: old = json.load(open(prev, encoding='utf-8'))
@@ -90,7 +98,7 @@ def cloud(prev, dst):
     if not got: sys.exit('全部來源都沒查到，保留上一輪')
     def keep(key, cap_):
         d = {i['id']: i for i in old.get(key, []) if now - i['at'] < 864e5}
-        for i in got.get(key, []): d[i['id']] = {**i, 'n': max(i['n'], d.get(i['id'], {}).get('n', 0))} if key == 'fd' else i
+        for i in got.get(key, []): d[i['id']] = track(d.get(i['id']), i, now) if key == 'fd' else i
         return sorted(d.values(), key=lambda i: -i['at'])[:cap_]
     out = dict(at=now, src=src, cap=keep('cap', 300), fd=keep('fd', 300), fire=got.get('fire', old.get('fire', [])), news=[])
     json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

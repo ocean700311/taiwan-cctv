@@ -14,7 +14,15 @@ const cityList=()=>PLACES.filter(p=>p[5]===3).map(p=>p[0]);
 // 從文字找地點：要有縣市、鄉鎮，或三個字以上的地名才算，避免亂猜
 function whereIs(t){const r=places(t).filter(p=>p.z===3||p.z===1||norm(p.n).length>=3||p.k.length>=3);return r[0]||null}
 const toSpot=(p)=>({n:p.n,c:p.c||'',t:p.t||'',x:p.x,y:p.y,z:p.z??3,label:p.label});
-function put(o){const a=NEWS.get(o.id);NEWS.set(o.id,{...a,...o,first:a?.first||Date.now()})}
+function put(o){const a=NEWS.get(o.id),n={...a,...o,first:a?.first||Date.now()};
+  // 反覆追同一件事：出動變多、狀態改變、更多媒體報導，都記下來
+  if(a){const t=[];let big=false;
+    if(o.n>a.n){t.push(`出動從 ${a.n} 隊增加到 ${o.n} 隊`);big=o.n-a.n>=2}
+    if(o.st&&a.st&&o.st!==a.st)t.push(`狀態從「${a.st}」變成「${o.st}」`);
+    if(o.media>a.media){t.push(`報導從 ${a.media} 家增加到 ${o.media} 家`);big=true}
+    if(t.length){const u={t:Date.now(),s:t.join('，')},had=o.log||a.log||[];n.log=had.at(-1)?.s===u.s?had:[...had,u].slice(-8);n.up=u.t;if(big)n.big=u.t}
+    else if(!o.log?.length)n.log=a.log}
+  NEWS.set(o.id,n)}
 
 /* 官方：中央氣象署警特報。放在隔離框裡讀，只收文字 */
 function warn(){return new Promise(r=>{
@@ -47,7 +55,7 @@ async function relay(){
   const d={cap:[],news:[],fire:[],fd:[]};for(const x of[L[1],L[0]])if(x)for(const k in d)d[k].push(...x[k]||[]);
   for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&p.t&&norm(a.addr).includes(norm(p.t)))||r.find(p=>p.z===1&&p.c===a.city)||r.find(p=>p.z===3&&norm(p.n)===norm(a.city))||null,no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊/.test(a.st),now=Date.now()-a.at<36e5;
     put({id:'D'+a.id,kind:'d',score:(no?15:a.kind==='火災'?70:74)+(a.n>=20?22:a.n>=10?16:a.n>=5?10:a.n>=3?4:-12)-(/雜草|廢棄物/.test(a.sub)?15:0)-(end?10:0),low:no,title:`${a.addr}${a.kind}${a.sub?`（${a.sub}）`:''}`,at:a.at,src:a.city+'政府消防局',url:a.url,
-      why:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,place:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:a.addr.slice(3)+a.kind})}
+      why:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,log:a.log?.length>=(NEWS.get('D'+a.id)?.log?.length||0)?a.log:NEWS.get('D'+a.id)?.log,n:a.n,st:a.st,place:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:a.addr.slice(3)+a.kind})}
   for(const a of (d.cap||[]).sort((a,b)=>a.at-b.at)){if(/氣象署/.test(a.by)&&!/地震|海嘯/.test(a.title))continue; // 警特報已直接讀氣象署
     const road=a.title==='道路封閉';if(!road&&Date.now()-a.at>864e5)continue;
     const p=whereIs(a.text);put({id:'N'+(road||a.title==='水庫放流'?a.title+(p?p.n:a.id):a.id),kind:'o',score:capScore(a.title)-(road&&Date.now()-a.at>864e5?30:0),title:a.title+(p?'：'+p.n:''),at:a.at,src:a.by,url:a.url,why:a.title==='水庫放流'?'下游河邊不要靠近':road&&Date.now()-a.at>864e5?'封閉中，已經好幾天':'官方已發布',text:a.text.slice(0,150),place:p&&toSpot(p),sudden:/地震|海嘯|火災|林火|土石流|鐵路事故|高鐵事故|疏散/.test(a.title)})}
@@ -59,7 +67,7 @@ async function relay(){
     const g=G.find(g=>(g.s===s||(FAM[g.s[1]]&&FAM[g.s[1]]===FAM[s[1]]))&&(km(g.p,p)<6||(g.p.c===p.c&&(g.p.z===3||p.z===3))));
     if(g){g.l.push(a);if(s[0]>g.s[0])g.s=s;if(p.z!==3&&g.p.z===3)g.p=p}else G.push({s,p,l:[a]})}
   for(const g of G){g.l.sort((a,b)=>b.at-a.at);const by=[...new Set(g.l.map(a=>a.by))],old=g.l.at(-1),fresh=Date.now()-old.at<36e5,main=g.l.find(a=>!FOLLOW.test(a.title)),t=main||g.l[0];
-    put({id:'M'+(FAM[g.s[1]]||g.s[1])+g.p.c+(g.p.z===3?'':g.p.t||g.p.n)+TW(old.at).slice(0,10),kind:'m',score:g.s[0]+(by.length>1?4:0)+(fresh?6:-8)-(main?0:35),title:t.title,at:t.at,src:by.slice(0,4).join('、'),url:t.url,why:`${main?'':'後續報導，'}${g.s[1]}，${by.length>1?by.length+' 家媒體都在報':'目前 1 家媒體報導'}${fresh?'，1 小時內新出現':''}`,place:toSpot(g.p),sudden:g.s[0]>=78&&fresh&&!!main,q:g.p.n+g.s[1]})}
+    put({id:'M'+(FAM[g.s[1]]||g.s[1])+g.p.c+(g.p.z===3?'':g.p.t||g.p.n)+TW(old.at).slice(0,10),kind:'m',score:g.s[0]+(by.length>1?4:0)+(fresh?6:-8)-(main?0:35),title:t.title,at:t.at,src:by.slice(0,4).join('、'),url:t.url,why:`${main?'':'後續報導，'}${g.s[1]}，${by.length>1?by.length+' 家媒體都在報':'目前 1 家媒體報導'}${fresh?'，1 小時內新出現':''}`,media:by.length,place:toSpot(g.p),sudden:g.s[0]>=78&&fresh&&!!main,q:g.p.n+g.s[1]})}
   for(const a of d.fire||[]){const v=PLACES.filter(p=>p[5]===2).map(p=>[km(a,{x:p[3],y:p[4]}),p]).sort((x,y)=>x[0]-y[0])[0];if(v[0]>4)continue;
     put({id:'F'+a.id,kind:'s',score:a.known?20:52+Math.min(20,a.frp),title:`${v[1][1]}${v[1][2]}${v[1][0]}附近有熱點`,at:a.at,src:'NASA 衛星',url:'https://firms.modaps.eosdis.nasa.gov/map/#d:24hrs;@'+a.x.toFixed(2)+','+a.y.toFixed(2)+',11z',why:a.known?'前幾天也有，多半是工廠':'前 7 天沒出現過，可能是火災、燒田或工廠',place:{n:v[1][0],c:v[1][1],t:v[1][2],x:a.x,y:a.y,z:2},low:a.known})}
 }
@@ -100,28 +108,39 @@ $('#nSeaMap').onclick=()=>{const b=$('#nSeaMap');if(sstL){sstL.remove();sstL=nul
 function newsPane(open){$('#news').hidden=!open;$('#newsBtn').hidden=open;if(open){unit(false);paint()}}
 function act(o,p){$('#q').value=o.q||p.n+(o.kind==='m'?'':/特報|警報|地震/.test(o.title)?o.title.replace(/.*?(\S+(特報|警報))$/,'$1'):'');opts=[];if(innerWidth<=820)newsPane(false);spot(p)}
 function paint(){
-  const l=[...NEWS.values()].filter(o=>Date.now()-o.at<3*864e5).map(o=>({...o,s:o.score-Math.min(40,(Date.now()-o.at)/36e5*(o.kind==='o'&&/特報|警報/.test(o.title)?.3:1.5))})).sort((a,b)=>b.s-a.s),top=l.filter(o=>!o.low).slice(0,30);
+  const l=[...NEWS.values()].filter(o=>Date.now()-o.at<3*864e5).map(o=>({...o,s:o.score-Math.min(40,(Date.now()-o.at)/36e5*(o.kind==='o'&&/特報|警報/.test(o.title)?.3:1.5))})).sort((a,b)=>b.s-a.s),top=l.filter(o=>!o.low).slice(0,30),top0=$('#news').scrollTop,open=new Set([...document.querySelectorAll('#newsL details[open]')].map(d=>d.dataset.id));
   $('#newsN').textContent=top.length||'';
   $('#newsL').replaceChildren(...top.map(o=>{const li=el('li',{className:o.s>=80?'hi':o.s>=60?'mid':''});if(Date.now()-o.first<9e5&&nSeen&&!nSeen.has(o.id))li.classList.add('new');
     const h=el('h3',{textContent:o.title}),a=el('a',{href:o.url,target:'_blank',rel:'noopener',textContent:'看來源'}),m=el('p',{className:'m',textContent:`${ago(o.at)}　${o.src}`}),d=el('div',{className:'go2'});
     li.append(el('em',{className:'t'+o.kind,textContent:TAG[o.kind]}),h,el('p',{textContent:o.why}),m);
-    if(o.text){const x=el('details');x.append(el('summary',{textContent:'看內容'}),el('p',{textContent:o.text}));li.append(x)}
+    if(o.up&&Date.now()-o.up<18e5){li.classList.add('new');li.prepend(el('em',{className:'up',textContent:'有新進展'}))}
+    if(o.log?.length){const u=el('ol',{className:'log'});o.log.forEach(g=>u.append(el('li',{textContent:TW(g.t).slice(11,16)+'　'+g.s})));li.append(u)}
+    if(o.text){const x=el('details');x.dataset.id=o.id;x.open=open.has(o.id);x.append(el('summary',{textContent:'看內容'}),el('p',{textContent:o.text}));li.append(x)}
     if(o.place){const b=el('button',{type:'button',className:'pri',textContent:'看附近畫面'});b.onclick=()=>act(o,o.place);d.append(b)}
     (o.cities||[]).slice(0,22).forEach(c=>{const p=PLACES.find(p=>p[5]===3&&norm(p[0])===norm(c)),b=el('button',{type:'button',textContent:c.slice(0,2)});b.onclick=()=>act(o,{n:p[0],c:p[1],t:'',x:p[3],y:p[4],z:3});d.append(b)});
-    d.append(a);li.append(d);return li}));
+    d.append(a);li.append(d);
+    if(o.place){const x=el('details');x.dataset.id=o.id+'#';x.open=open.has(o.id+'#');x.append(el('summary',{textContent:'找網友貼文（待查證）'}));const w=el('div',{className:'go2'});w.append(...social(o.q||o.place.n+' '+o.title.replace(/：.*/,'')));x.append(w);li.append(x)}
+    return li}));
   if(!top.length)$('#newsL').append(el('li',{className:'none',textContent:nLast?'目前沒有新的通報，網頁開著會自動再查':'正在查官方通報和衛星…'}));
-  $('#newsT').textContent=(nLast?`${TW(nLast).slice(11,16)} 更新，`:'')+(LOCAL?'每 1 分鐘自動再查':!cloudAt?'消防和防災通報暫時讀不到':Date.now()-cloudAt>54e5?`雲端從 ${TW(cloudAt).slice(5,16).replace('T',' ')} 起沒有更新，消防案件可能不是最新`:`雲端 ${TW(cloudAt).slice(11,16)} 查過消防和防災通報`)}
+  $('#news').scrollTop=top0;tick()}
+/* 一直看得到它在跑：更新中有流動光條，平常倒數到下一次 */
+let nNext=0;const EVERY=6e4;
+function tick(){const s=Math.max(0,Math.ceil((nNext-Date.now())/1000)),b=$('#news');b.classList.toggle('busy',nBusy);$('#newsBtn').classList.toggle('busy',nBusy);
+  $('#nLive').textContent=nBusy?'正在更新…':`${s} 秒後再更新`;$('#nBar').style.transform=`scaleX(${nBusy?1:1-s*1000/EVERY})`;
+  $('#newsT').textContent=(nLast?`上次更新 ${TW(nLast).slice(11,19)}`:'第一次查詢中')+(LOCAL?'':!nLast?'':!cloudAt?'，消防和防災通報暫時讀不到':Date.now()-cloudAt>54e5?`，雲端從 ${TW(cloudAt).slice(5,16).replace('T',' ')} 起沒有更新，消防案件可能不是最新`:`，消防和防災通報是雲端 ${TW(cloudAt).slice(11,16)} 查的`)}
+setInterval(tick,1000);
 function alertNew(){
   const now=[...NEWS.values()].filter(o=>!o.low);if(!nSeen){nSeen=new Set(now.map(o=>o.id));return}
   const add=now.filter(o=>!nSeen.has(o.id)).sort((a,b)=>b.score-a.score);add.forEach(o=>nSeen.add(o.id));
-  const o=add.find(o=>o.score>=60&&Date.now()-o.at<3*36e5);if(!o)return;
-  const b=$('#flash');b.replaceChildren(el('em',{textContent:TAG[o.kind]}),el('b',{textContent:o.title}));
+  const more=now.filter(o=>o.big&&!add.includes(o)&&o.score>=60).sort((a,b)=>b.score-a.score);more.forEach(o=>delete NEWS.get(o.id).big);
+  const o=add.find(o=>o.score>=60&&Date.now()-o.at<3*36e5)||more[0];if(!o)return;const upd=more.includes(o);
+  const b=$('#flash');b.replaceChildren(el('em',{textContent:(upd?'有新進展，':'')+TAG[o.kind]}),el('b',{textContent:o.title+(upd?'：'+o.log.at(-1).s:'')}));
   const g=el('button',{type:'button',textContent:o.place?'看附近畫面':'打開線索'}),x=el('button',{type:'button',textContent:'知道了'});g.onclick=()=>{b.hidden=true;o.place?act(o,o.place):newsPane(true)};x.onclick=()=>b.hidden=true;b.append(g,x);b.hidden=false;
   if('Notification'in window&&Notification.permission==='granted'&&document.hidden)try{const n=new Notification(o.title,{body:o.why+'（'+TAG[o.kind]+'）',tag:o.id});n.onclick=()=>{focus();o.place?act(o,o.place):newsPane(true)}}catch{}
-  if(o.sudden&&o.place){if(LOCAL&&$('#autoRec').checked)recNear(o.place,o.title,true);
+  if(o.sudden&&o.place&&!upd){if(LOCAL&&$('#autoRec').checked)recNear(o.place,o.title,true);
     if(!cur&&!wallAt&&document.activeElement!==$('#q')){b.hidden=true;act(o,o.place);toast(o.title)}}} // 突發又沒在看別的：直接打開附近畫面
 let nTurn=0;
-async function news(){if(nBusy)return;nBusy=true;const jobs=[relay()];if(nTurn%(LOCAL?3:1)===0)jobs.push(warn(),quake());if(nTurn%(LOCAL?10:3)===0)jobs.push(cloud());if(nTurn===0)jobs.push(sst());nTurn++;
+async function news(){if(nBusy)return;nBusy=true;nNext=Date.now()+EVERY;tick();const jobs=[relay()];if(nTurn%3===0)jobs.push(warn(),quake());if(nTurn%10===0)jobs.push(cloud());if(nTurn===0)jobs.push(sst());nTurn++;
   await Promise.allSettled(jobs);nLast=Date.now();nBusy=false;alertNew();paint()}
 $('#newsBtn').onclick=()=>newsPane(true);$('#newsClose').onclick=()=>newsPane(false);
 $('#bell').onclick=async()=>{if(!('Notification'in window))return toast('這個瀏覽器不能跳通知，網頁開著時會在上方提醒');const r=await Notification.requestPermission();toast(r==='granted'?'開好了，網頁開著時有新線索會通知你':'沒有開啟通知，網頁開著時會在上方提醒');if(r==='granted')$('#bell').hidden=true};
