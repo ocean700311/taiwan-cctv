@@ -114,12 +114,21 @@ const clueL=L.layerGroup().addTo(map);
 function clueMap(l){clueL.clearLayers(); // 地圖上標出哪裡出事，前 3 件寫出名稱
   l.filter(o=>o.place&&o.s>=50).slice(0,12).forEach((o,i)=>{const d=el('div',{className:'clue'+(o.s>=80?' hi':'')});if(i<3)d.append(el('span',{textContent:o.title.replace(/（.*$/,'').slice(0,26)}));
     L.marker([o.place.y,o.place.x],{icon:L.divIcon({className:'',html:d,iconSize:[0,0]}),zIndexOffset:20000-i,title:o.title,keyboard:false}).on('click',()=>act(o,o.place)).addTo(clueL)})}
-function card(o){
-  const lv=o.s>=80?'hi':o.s>=60?'mid':'',li=el('li',{className:lv}),fresh=o.up&&Date.now()-o.up<18e5,[tag,wait]=TAG[o.kind].split('，'),top=el('div',{className:'ct'}),bar=el('div',{className:'ca'}),mo=el('div',{className:'mo'});
+/* 現場小圖：離事件最近的鏡頭，每 10 秒換一張，只抓一格就斷線，不佔機關頻寬 */
+const SHOT=new Map();
+function shotOf(o){let s=SHOT.get(o.id);if(!s){const L=nearCams(o.place).filter(([,c])=>['img','snap'].includes(c.mode)).slice(0,5),n=el('button',{type:'button',className:'shot wait'});n.append(el('canvas'),el('span',{textContent:'正在找最近的鏡頭…'}));n.onclick=()=>act(o,o.place);s={n,L,i:0,at:0};SHOT.set(o.id,s)}return s.L.length?s.n:null}
+async function shotGo(s){s.run=1;const[d,c]=s.L[s.i],i=el('img',{alt:''});s.n.append(i);i.src=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now();
+  let ok=false;for(let k=0;k<45&&!ok;k++){await sleep(200);ok=i.naturalWidth>1}
+  if(ok){const k=s.n.querySelector('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;k.getContext('2d').drawImage(i,0,0);s.n.classList.remove('wait');s.n.setAttribute('aria-label','看附近畫面');s.n.querySelector('span').textContent=s.n.closest('.lead')?`最近的鏡頭：${c.name.split(/[,(（]/)[0]}，${c.ap?'約 ':''}${dist(d)}`:dist(d)+'外';s.at=Date.now();s.good=1}
+  else if(!s.good&&++s.i>=s.L.length){s.L=[];s.n.remove()}else s.at=Date.now()-8000;
+  i.src='data:,';i.remove();s.run=0}
+setInterval(()=>{if(document.hidden||cur&&innerWidth<=820)return;for(const s of SHOT.values())if(!s.run&&s.L.length&&s.n.isConnected&&s.n.getClientRects().length&&Date.now()-s.at>1e4)shotGo(s)},700);
+function card(o,lead,pic){
+  const lv=o.s>=80?'hi':o.s>=60?'mid':'',li=el('li',{className:lv+(lead?' lead':'')}),fresh=o.up&&Date.now()-o.up<18e5,[tag,wait]=TAG[o.kind].split('，'),top=el('div',{className:'ct'}),bar=el('div',{className:'ca'}),mo=el('div',{className:'mo'});
   if(fresh||(Date.now()-o.first<9e5&&nSeen&&!nSeen.has(o.id)))li.classList.add('new');
   if(lv)top.append(el('em',{className:'lv',textContent:lv==='hi'?'優先追':'留意'}));
   top.append(el('em',{textContent:tag}));if(wait)top.append(wait);top.append(el('time',{textContent:ago(o.at)}));
-  li.append(top,el('h3',{textContent:o.title}),el('p',{textContent:o.why}));if(fresh)li.append(el('p',{className:'upd',textContent:'有新進展：'+o.log.at(-1).s}));
+  const tx=el('div',{className:'tx'}),im=pic&&shotOf(o);if(im){li.append(im);if(!lead)li.classList.add('side')}li.append(tx);tx.append(top,el('h3',{textContent:o.title}),el('p',{textContent:o.why}));if(fresh)tx.append(el('p',{className:'upd',textContent:'有新進展：'+o.log.at(-1).s}));
   const sec=(t,x)=>{const d=el('div');d.append(el('h4',{textContent:t}),x);mo.append(d)};
   if(o.text)mo.append(el('p',{textContent:o.text}));
   if(o.cities?.length){const w=el('div',{className:'pl'});o.cities.slice(0,22).forEach(c=>{const p=PLACES.find(p=>p[5]===3&&norm(p[0])===norm(c)),b=el('button',{type:'button',textContent:c});b.onclick=()=>act(o,{n:p[0],c:p[1],t:'',x:p[3],y:p[4],z:3});w.append(b)});sec('看哪個縣市的畫面',w)}
@@ -131,13 +140,13 @@ function card(o){
   t.onclick=()=>{nOpen.has(o.id)?nOpen.delete(o.id):nOpen.add(o.id);set()};set();bar.append(t);li.append(bar,mo);return li}
 function paint(){
   const l=[...NEWS.values()].filter(o=>!o.low&&Date.now()-o.at<3*864e5).map(o=>({...o,s:o.score-Math.min(40,(Date.now()-o.at)/36e5*(o.kind==='o'&&/特報|警報/.test(o.title)?.3:1.5)),cat:catOf(o)})).sort((a,b)=>b.s-a.s),show_=l.filter(o=>!nCat||o.cat===nCat).slice(0,30),top0=$('#news').scrollTop;
-  $('#newsN').textContent=l.length||'';clueMap(l);
+  const lead=show_.find(o=>o.place&&o.s>=45&&Date.now()-o.at<108e5&&!/返隊|完成|歸隊/.test(o.st||'')),list=lead?[lead,...show_.filter(o=>o!==lead)]:show_;$('#newsN').textContent=l.length||'';clueMap(l);
   $('#nPick').replaceChildren(...CATS.map(([v,t])=>{const k=l.filter(o=>!v||o.cat===v).length,b=el('button',{type:'button',textContent:t,disabled:!k&&nCat!==v});b.append(el('small',{textContent:k}));b.setAttribute('aria-pressed',nCat===v);b.onclick=()=>{nCat=v;paint();$('#news').scrollTop=0};return b}));
-  $('#newsL').replaceChildren(...(show_.length?show_.map(card):nLast?[el('li',{className:'none',textContent:'目前沒有這類通報，網頁開著會自動再查'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
+  $('#newsL').replaceChildren(...(show_.length?list.map((o,i)=>card(o,o===lead,o.place&&list.filter(x=>x.place).indexOf(o)<5)):nLast?[el('li',{className:'none',textContent:'目前沒有這類通報，網頁開著會自動再查'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
   $('#news').scrollTop=top0;tick()}
 /* 一直看得到它在跑：更新中有流動光條，平常倒數到下一次 */
 let nNext=0;const EVERY=6e4;
-function tick(){const s=Math.max(0,Math.ceil((nNext-Date.now())/1000)),b=$('#news');b.classList.toggle('busy',nBusy);
+function tick(){const T=TW(Date.now());$('#ckT').textContent=T.slice(11,19);$('#ckD').textContent=`${+T.slice(5,7)} 月 ${+T.slice(8,10)} 日 星期${'日一二三四五六'[new Date(Date.now()+288e5).getUTCDay()]}`;const s=Math.max(0,Math.ceil((nNext-Date.now())/1000)),b=$('#news');b.classList.toggle('busy',nBusy);
   $('#nLive').textContent=nBusy?'正在更新…':`${s} 秒後再更新`;$('#nBar').style.transform=`scaleX(${nBusy?1:1-s*1000/EVERY})`;
   $('#newsT').textContent=(nLast?`上次更新 ${TW(nLast).slice(11,19)}`:'第一次查詢中')+(LOCAL?'':!nLast?'':!cloudAt?'，消防和防災通報暫時讀不到':Date.now()-cloudAt>54e5?`，雲端從 ${TW(cloudAt).slice(5,16).replace('T',' ')} 起沒有更新，消防案件可能不是最新`:`，消防和防災通報是雲端 ${TW(cloudAt).slice(11,16)} 查的`)}
 setInterval(tick,1000);
@@ -150,10 +159,17 @@ function alertNew(){
   const g=el('button',{type:'button',textContent:o.place?'看附近畫面':'打開線索'}),x=el('button',{type:'button',textContent:'知道了'});g.onclick=()=>{b.hidden=true;o.place?act(o,o.place):newsPane(true)};x.onclick=()=>b.hidden=true;b.append(g,x);b.hidden=false;
   if('Notification'in window&&Notification.permission==='granted'&&document.hidden)try{const n=new Notification(o.title,{body:o.why+'（'+TAG[o.kind]+'）',tag:o.id});n.onclick=()=>{focus();o.place?act(o,o.place):newsPane(true)}}catch{}
   if(o.sudden&&o.place&&!upd){if(LOCAL&&$('#autoRec').checked)recNear(o.place,o.title,true);
-    if(!cur&&!wallAt&&document.activeElement!==$('#q')){b.hidden=true;act(o,o.place);toast(o.title)}}} // 突發又沒在看別的：直接打開附近畫面
+    if(!cur&&(!wallAt||wallAt.auto)&&document.activeElement!==$('#q')){b.hidden=true;act(o,o.place);toast(o.title)}}} // 突發又沒在看別的：直接打開附近畫面
+/* 寬螢幕一打開，右欄就播最急那件附近的畫面 */
+function firstWall(){if(innerWidth<1200||cur||wallAt||$('#q').value)return;const o=[...NEWS.values()].filter(o=>o.place&&!o.low).sort((a,b)=>b.score-(Date.now()-b.at)/24e5-a.score+(Date.now()-a.at)/24e5)[0],p=o?o.place:places('臺北車站')[0];if(p)wallOpen({x:p.x,y:p.y,label:p.n,q:o?.q||p.n,auto:1})}
+/* 有新版就自己換：沒在看畫面、沒在錄影、沒在打字才換 */
+const MINE=document.querySelector('script[src*="news.js?v="]')?.src.split('v=')[1];
+async function fresh(){if(FILE||!MINE)return;try{const t=await(await fetch('./',{cache:'no-cache'})).text(),v=t.match(/news\.js\?v=(\w+)/)?.[1],w=t.match(/app\.css\?v=(\w+)/)?.[1],css=document.querySelector('link[href*="app.css?v="]')?.href.split('v=')[1];
+  if(v&&(v!==MINE||w!==css)&&!cur&&!rec&&(!wallAt||wallAt.auto)&&!$('#q').value&&!document.querySelector('dialog[open]')&&sessionStorage.up!==v+w){sessionStorage.up=v+w;location.reload()}}catch{}}
+document.addEventListener('visibilitychange',()=>document.hidden||fresh());
 let nTurn=0;
 async function news(){if(nBusy)return;nBusy=true;nNext=Date.now()+EVERY;tick();const jobs=[relay()];if(nTurn%3===0)jobs.push(warn(),quake());if(nTurn%10===0)jobs.push(cloud());if(nTurn===0)jobs.push(sst());nTurn++;
-  await Promise.allSettled(jobs);nLast=Date.now();nBusy=false;alertNew();paint()}
+  await Promise.allSettled(jobs);nLast=Date.now();nBusy=false;alertNew();paint();if(nTurn%2===0)fresh()}
 $('#bell').onclick=async()=>{if(!('Notification'in window))return toast('這個瀏覽器不能跳通知，網頁開著時會在上方提醒');const r=await Notification.requestPermission();toast(r==='granted'?'開好了，網頁開著時有新線索會通知你':'沒有開啟通知，網頁開著時會在上方提醒');if(r==='granted')$('#bell').hidden=true};
 if('Notification'in window&&Notification.permission==='granted')$('#bell').hidden=true;
 

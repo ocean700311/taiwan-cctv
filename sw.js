@@ -6,5 +6,6 @@ self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
   const key=u.origin+u.pathname;
-  e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open(BOX).then(b=>b.put(key,c)))}return r}).catch(()=>caches.match(key).then(r=>r||Response.error())));
+  // 網頁本身每次都問有沒有新版，不用瀏覽器留的舊檔
+  e.respondWith((e.request.mode==='navigate'?fetch(e.request.url,{cache:'no-cache'}):fetch(e.request)).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open(BOX).then(b=>b.put(key,c)))}return r}).catch(()=>caches.match(key).then(r=>r||Response.error())));
 });

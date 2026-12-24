@@ -88,4 +88,4 @@ $('#back').onclick=e=>{const m=e.target.dataset.m;if(!m||!cur)return;cur.at=m===
 $('#bt').onchange=e=>{if(!e.target.value||!cur)return;cur.at=Math.floor(Date.parse(e.target.value+':00+08:00')/6e5)*6e5;play(cur)};
 let LOCAL=false; // 電腦版監視台才有代抓新聞和直接錄影
 const begin=async()=>{if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))try{const r=await fetch('/api/hi');LOCAL=r.ok&&(await r.json()).app==='cctv'}catch{}
-  $('#autoBox').hidden=!LOCAL;paint();news();setInterval(news,EVERY);recState()};
+  $('#autoBox').hidden=!LOCAL;paint();news().then(firstWall);setInterval(news,EVERY);recState()};

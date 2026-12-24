@@ -5,7 +5,7 @@ const PLAY=['img','snap','frame','yt','air'],FILE=location.protocol==='file:';
 const canPlay=c=>PLAY.includes(c.mode)&&!noFile(c),noFile=c=>FILE&&c.mode==='frame'&&/bote\.gov\.taipei|cctvpingtung/.test(c.url); // 這兩個機關不給離線檔案嵌入
 const wLater=(f,t)=>{wallT.push(setTimeout(f,t))};
 function wallStop(){wallT.forEach(clearTimeout);wallT=[];const g=$('#wallGrid');g.querySelectorAll('img').forEach(i=>{i.onload=i.onerror=null;i.src='data:,'});g.replaceChildren()}
-function wallClose(){wallStop();wallAt=null;$('#wall').hidden=true}
+function wallClose(){wallStop();wallAt=null;$('#wall').hidden=true;document.body.classList.remove('wide')}
 function nearCams(p,max=20){
   const near=C.filter(c=>c.x&&canPlay(c)).map(c=>[km(p,c),c]).filter(a=>a[0]<=max).sort((a,b)=>a[0]-b[0]);
   // 同一個路口常有四個方向，第一輪每個地點只拿一支，看得到的範圍比較大
@@ -15,7 +15,7 @@ function nearCams(p,max=20){
 function wallOpen(p){wallAt={...p,list:nearCams(p)};wallDraw()}
 function wallDraw(){
   const w=wallAt;if(!w)return;hideView();wallStop();$('#wall').hidden=false;$('#wall').scrollTop=0;
-  $('#wallT').textContent=`離「${w.label}」最近的畫面`;$('#wallS').replaceChildren(...social(w.q||w.label));
+  $('#wallT').textContent=`離「${w.label}」最近的畫面`;$('#wallBig').textContent=document.body.classList.contains('wide')?'縮回右邊':'放大看';$('#wallS').replaceChildren(...social(w.q||w.label));
   wallQ=[...w.list];const wr=$('#wallRec');wr.hidden=!wallQ.length;shots=null;wr.textContent=LOCAL?'全部錄下來':canTab?'全部下載':'下載照片';
   if(!wallQ.length){$('#wallGrid').append(el('p',{className:'none',textContent:'20 公里內沒有能直接播的公開鏡頭，請看「找鏡頭」，或用上面的按鈕找現場畫面'}));$('#wallMore').hidden=true;return}
   wallFill(innerWidth<=820?4:6)}
@@ -45,7 +45,7 @@ function wallTile(d,c,before=null){
     wLater(tick,500)};
   link();tick()}
 function hideView(){if(!$('#view').hidden){wallKeep=true;hide();wallKeep=false}}
-$('#wallClose').onclick=()=>{wallClose()};$('#wallMore').onclick=()=>wallFill(4);$('#wallStop').onclick=()=>stopRec();
+$('#wallClose').onclick=()=>{wallClose()};$('#wallBig').onclick=()=>{$('#wallBig').textContent=document.body.classList.toggle('wide')?'縮回右邊':'放大看'};$('#wallMore').onclick=()=>wallFill(4);$('#wallStop').onclick=()=>stopRec();
 // 切到別的視窗 8 秒後斷線，不佔機關頻寬；回來自動接上
 document.addEventListener('visibilitychange',()=>{if(!wallAt||!$('#view').hidden)return;
   if(document.hidden){clearTimeout(wAway);wAway=setTimeout(()=>{wallStop();wAway=-1},8000)}else if(wAway===-1){wAway=0;wallDraw()}else clearTimeout(wAway)});

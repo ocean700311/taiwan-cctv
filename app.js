@@ -27,7 +27,8 @@ let selM=null,meM=null;
 
 /* 篩選 */
 const RANK=[3,4,2,0,1,5]; // 清單先後：景點、河川、路口、國道、省道、民間
-$('#sum').textContent=`公開鏡頭 ${C.length.toLocaleString()} 支`;
+if(innerWidth<520)$('#q').placeholder='哪裡出事了？';
+$('#sum').textContent=`${C.length.toLocaleString()} 支公開鏡頭`;
 '基隆市 臺北市 新北市 桃園市 新竹市 新竹縣 苗栗縣 臺中市 彰化縣 南投縣 雲林縣 嘉義市 嘉義縣 臺南市 高雄市 屏東縣 宜蘭縣 花蓮縣 臺東縣 澎湖縣 金門縣 連江縣'.split(' ').forEach(n=>$('#county').append(el('option',{value:n,textContent:n})));
 KIND.forEach((n,k)=>{
   const b=el('button',{type:'button'});b.style.setProperty('--c',COLOR[k]);b.append(n,el('small'));
@@ -156,6 +157,6 @@ $('#aboutBtn').onclick=()=>$('#about').showModal();$('#aboutClose').onclick=()=>
 $('#date').textContent='鏡頭清單整理日期：2026 年 12 月 24 日';
 
 /* 手機：地圖／清單切換 */
-function layout(){document.documentElement.style.setProperty('--top',innerWidth<=820&&document.body.classList.contains('vmap')?$('#side').offsetHeight+'px':'0px');document.documentElement.style.setProperty('--sw',$('#side').offsetWidth+'px');map.invalidateSize()}
+function layout(){document.documentElement.style.setProperty('--hd',$('header').offsetHeight+'px');document.documentElement.style.setProperty('--sw',$('#side').offsetWidth+'px');map.invalidateSize()}
 const tab=v=>{document.body.classList.remove('vnews','vmap','vlist');document.body.classList.add('v'+v);[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));layout()};
-$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};addEventListener('resize',layout);
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};addEventListener('resize',layout);new ResizeObserver(()=>map.invalidateSize()).observe($('#map'));
