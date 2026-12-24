@@ -105,7 +105,7 @@ function play(c){
     const next=()=>{
       const n=new Image();if(c.open)n.crossOrigin='anonymous';let over=false;
       const end=good=>{if(over)return;over=true;clearTimeout(t);if(!i.isConnected)return;
-        if(good){miss=0;i.src=n.src;live(c.k===4?'定時更新的照片':'每 3 秒更新');later(next,c.k===4?20000:3000)}else if(++miss>2)fail(c);else later(next,1500)};
+        if(good){miss=0;i.src=n.src;live(c.k===4?'定時照片':'每 3 秒');later(next,c.k===4?20000:3000)}else if(++miss>2)fail(c);else later(next,1500)};
       const t=later(()=>end(false),12000);
       n.onload=()=>end(true);n.onerror=()=>{if(c.open&&!i.src){c.open=false;saveBar(c)}end(false)};n.src=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now()};
     next();
