@@ -159,4 +159,7 @@ $('#date').textContent='鏡頭清單整理日期：2026 年 12 月 24 日';
 /* 手機：地圖／清單切換 */
 function layout(){document.documentElement.style.setProperty('--hd',$('header').offsetHeight+'px');document.documentElement.style.setProperty('--sw',$('#side').offsetWidth+'px');map.invalidateSize()}
 const tab=v=>{document.body.classList.remove('vnews','vmap','vlist');document.body.classList.add('v'+v);[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));layout()};
-$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};addEventListener('resize',layout);new ResizeObserver(()=>map.invalidateSize()).observe($('#map'));
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};addEventListener('resize',layout);
+/* 視窗大小一變，還沒動過地圖就拉回全台，動過的留在原地 */
+let touched=false;for(const t of['pointerdown','wheel'])$('#map').addEventListener(t,()=>touched=true,{passive:true,capture:true});
+

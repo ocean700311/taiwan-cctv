@@ -138,11 +138,15 @@ function card(o,lead,pic){
   if(o.place){const b=el('button',{type:'button',className:'pri',textContent:'看附近畫面'});b.onclick=()=>act(o,o.place);bar.append(b)}
   const t=el('button',{type:'button',className:o.place?'':'only'}),set=()=>{const v=nOpen.has(o.id);mo.hidden=!v;t.textContent=v?'收起':o.cities?.length&&!o.place?'選縣市看畫面':'更多';t.setAttribute('aria-expanded',v)};
   t.onclick=()=>{nOpen.has(o.id)?nOpen.delete(o.id):nOpen.add(o.id);set()};set();bar.append(t);li.append(bar,mo);return li}
+// 沒有重大突發時，開頭放一處現場畫面，每 10 分鐘換地方
+const CALM=['高雄市','基隆廟口','新竹市','臺北車站','合歡山'];
+function calm(){const n=CALM[Math.floor(Date.now()/6e5)%CALM.length],p=places(n)[0];if(!p)return[];const o={id:'H'+n,title:n,kind:'o',q:n,place:toSpot(p)},im=shotOf(o);if(!im)return[];
+  const li=el('li',{className:'lead'}),b=el('button',{type:'button',className:'pri',textContent:`看${n}附近畫面`}),bar=el('div',{className:'ca'});b.onclick=()=>act(o,o.place);bar.append(b);li.append(im,el('h3',{textContent:'目前沒有查到重大突發'}),el('p',{textContent:'每 1 分鐘自動再查，有事會馬上跳出來'}),bar);return[li]}
 function paint(){
   const l=[...NEWS.values()].filter(o=>!o.low&&Date.now()-o.at<3*864e5).map(o=>({...o,s:o.score-Math.min(40,(Date.now()-o.at)/36e5*(o.kind==='o'&&/特報|警報/.test(o.title)?.3:1.5)),cat:catOf(o)})).sort((a,b)=>b.s-a.s),show_=l.filter(o=>!nCat||o.cat===nCat).slice(0,30),top0=$('#news').scrollTop;
   const lead=show_.find(o=>o.place&&o.s>=45&&Date.now()-o.at<108e5&&!/返隊|完成|歸隊/.test(o.st||'')),list=lead?[lead,...show_.filter(o=>o!==lead)]:show_;$('#newsN').textContent=l.length||'';clueMap(l);
   $('#nPick').replaceChildren(...CATS.map(([v,t])=>{const k=l.filter(o=>!v||o.cat===v).length,b=el('button',{type:'button',textContent:t,disabled:!k&&nCat!==v});b.append(el('small',{textContent:k}));b.setAttribute('aria-pressed',nCat===v);b.onclick=()=>{nCat=v;paint();$('#news').scrollTop=0};return b}));
-  $('#newsL').replaceChildren(...(show_.length?list.map((o,i)=>card(o,o===lead,o.place&&list.filter(x=>x.place).indexOf(o)<5)):nLast?[el('li',{className:'none',textContent:'目前沒有這類通報，網頁開著會自動再查'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
+  $('#newsL').replaceChildren(...(!lead&&!nCat&&nLast?calm():[]),...(show_.length?list.map((o,i)=>card(o,o===lead,o.place&&list.filter(x=>x.place).indexOf(o)<5)):nLast?[el('li',{className:'none',textContent:'目前沒有這類通報，網頁開著會自動再查'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
   $('#news').scrollTop=top0;tick()}
 /* 一直看得到它在跑：更新中有流動光條，平常倒數到下一次 */
 let nNext=0;const EVERY=6e4;

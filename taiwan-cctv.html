@@ -765,7 +765,7 @@ select{height:44px;border:0;border-radius:8px;background:var(--p2);padding:0 12p
 #list b,#nearby b{display:block;font-weight:600;overflow-wrap:anywhere}#list span,#nearby span{color:var(--ink2);font-size:14px}
 
 /* 地圖：夜間底圖，出事的地方才亮 */
-#map{min-width:0;height:100%;background:#0d1415;z-index:1}.leaflet-container{font:inherit}
+#map{position:relative;min-width:0;height:100%;background:#0d1415;z-index:1}.leaflet-container{font:inherit}
 .base{filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.66)}
 .leaflet-bar{border:0!important;border-radius:9px;overflow:hidden}.leaflet-bar a{background:var(--p2)!important;color:var(--ink)!important;border-color:var(--line)!important;width:38px!important;height:38px!important;line-height:38px!important}.leaflet-control-attribution{background:#0b0d0ecc!important;color:var(--ink2)!important;font-size:14px}.leaflet-tooltip{background:var(--ink);color:#0b0d0e;border:0;font-size:15px;font-weight:600}
 .pin{border-radius:50%;background:var(--c);border:2px solid #0b0d0e;box-shadow:0 0 0 1px #fff6}.pin.on{background:var(--go);border-color:#fff;animation:beat 1.3s ease-in-out infinite}
@@ -1233,7 +1233,10 @@ $('#date').textContent='鏡頭清單整理日期：2026 年 12 月 24 日';
 /* 手機：地圖／清單切換 */
 function layout(){document.documentElement.style.setProperty('--hd',$('header').offsetHeight+'px');document.documentElement.style.setProperty('--sw',$('#side').offsetWidth+'px');map.invalidateSize()}
 const tab=v=>{document.body.classList.remove('vnews','vmap','vlist');document.body.classList.add('v'+v);[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));layout()};
-$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};addEventListener('resize',layout);new ResizeObserver(()=>map.invalidateSize()).observe($('#map'));
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};addEventListener('resize',layout);
+/* 視窗大小一變，還沒動過地圖就拉回全台，動過的留在原地 */
+let touched=false;for(const t of['pointerdown','wheel'])$('#map').addEventListener(t,()=>touched=true,{passive:true,capture:true});
+
 </script>
 <script>'use strict';
 /* 事件或地名 → 最近的鏡頭 */
@@ -1557,11 +1560,15 @@ function card(o,lead,pic){
   if(o.place){const b=el('button',{type:'button',className:'pri',textContent:'看附近畫面'});b.onclick=()=>act(o,o.place);bar.append(b)}
   const t=el('button',{type:'button',className:o.place?'':'only'}),set=()=>{const v=nOpen.has(o.id);mo.hidden=!v;t.textContent=v?'收起':o.cities?.length&&!o.place?'選縣市看畫面':'更多';t.setAttribute('aria-expanded',v)};
   t.onclick=()=>{nOpen.has(o.id)?nOpen.delete(o.id):nOpen.add(o.id);set()};set();bar.append(t);li.append(bar,mo);return li}
+// 沒有重大突發時，開頭放一處現場畫面，每 10 分鐘換地方
+const CALM=['高雄市','基隆廟口','新竹市','臺北車站','合歡山'];
+function calm(){const n=CALM[Math.floor(Date.now()/6e5)%CALM.length],p=places(n)[0];if(!p)return[];const o={id:'H'+n,title:n,kind:'o',q:n,place:toSpot(p)},im=shotOf(o);if(!im)return[];
+  const li=el('li',{className:'lead'}),b=el('button',{type:'button',className:'pri',textContent:`看${n}附近畫面`}),bar=el('div',{className:'ca'});b.onclick=()=>act(o,o.place);bar.append(b);li.append(im,el('h3',{textContent:'目前沒有查到重大突發'}),el('p',{textContent:'每 1 分鐘自動再查，有事會馬上跳出來'}),bar);return[li]}
 function paint(){
   const l=[...NEWS.values()].filter(o=>!o.low&&Date.now()-o.at<3*864e5).map(o=>({...o,s:o.score-Math.min(40,(Date.now()-o.at)/36e5*(o.kind==='o'&&/特報|警報/.test(o.title)?.3:1.5)),cat:catOf(o)})).sort((a,b)=>b.s-a.s),show_=l.filter(o=>!nCat||o.cat===nCat).slice(0,30),top0=$('#news').scrollTop;
   const lead=show_.find(o=>o.place&&o.s>=45&&Date.now()-o.at<108e5&&!/返隊|完成|歸隊/.test(o.st||'')),list=lead?[lead,...show_.filter(o=>o!==lead)]:show_;$('#newsN').textContent=l.length||'';clueMap(l);
   $('#nPick').replaceChildren(...CATS.map(([v,t])=>{const k=l.filter(o=>!v||o.cat===v).length,b=el('button',{type:'button',textContent:t,disabled:!k&&nCat!==v});b.append(el('small',{textContent:k}));b.setAttribute('aria-pressed',nCat===v);b.onclick=()=>{nCat=v;paint();$('#news').scrollTop=0};return b}));
-  $('#newsL').replaceChildren(...(show_.length?list.map((o,i)=>card(o,o===lead,o.place&&list.filter(x=>x.place).indexOf(o)<5)):nLast?[el('li',{className:'none',textContent:'目前沒有這類通報，網頁開著會自動再查'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
+  $('#newsL').replaceChildren(...(!lead&&!nCat&&nLast?calm():[]),...(show_.length?list.map((o,i)=>card(o,o===lead,o.place&&list.filter(x=>x.place).indexOf(o)<5)):nLast?[el('li',{className:'none',textContent:'目前沒有這類通報，網頁開著會自動再查'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
   $('#news').scrollTop=top0;tick()}
 /* 一直看得到它在跑：更新中有流動光條，平常倒數到下一次 */
 let nNext=0;const EVERY=6e4;
@@ -1605,6 +1612,7 @@ $('#autoBox').hidden=!LOCAL;
 </script>
 <script>'use strict';
 begin();run();
+new ResizeObserver(()=>{map.invalidateSize({pan:false,animate:false});const b=$('#map');if(!touched&&!me&&!cur&&!pick&&!$('#county').value)map.setView(HOME[0],b.clientWidth<420||b.clientHeight<700?7:8,{reset:true})}).observe($('#map'));
 function start(){let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}const c=h==='sat'?SAT:h&&(C.find(c=>c.key===h)||C.find(c=>c.k+'~'+c.id===h));if(c&&c!==cur)show(c,true)}
 start();addEventListener('hashchange',start);
 </script>
