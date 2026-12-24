@@ -8,7 +8,7 @@ const OLD=/判刑|起訴|一審|二審|三審|定讞|判賠|羈押|交保|開庭
 const FOLLOW=/探視|慰問|籲|保障|保險|補助|修法|究責|檢討|家屬|告別|頭七|生前|暴言|發聲|私下|曝光|真相|內幕|網戰|身分|背景|後續|尋獲|獲救|落幕|送醫不治|回應|道歉|懲處|批|質詢/;
 const FAM={爆炸:'火',火警:'火',外洩中毒:'火'};
 const CAPV={地震:92,海嘯:99,土石流:86,大規模崩塌:86,淹水:78,颱風:90,降雨:72,雷雨:80,鐵路事故:88,高鐵事故:90,道路封閉:62,停電:64,停水:40,行動電話中斷:50,市話通訊中斷:45,林火:88,火災:90,疏散避難:92,國家級:95,空襲:99,輻射:97,低溫:48,強風:46,濃霧:44,高溫:46,水庫放流:30,河川高水位:74,傳染病:40,停班停課:85,開設:55,枯旱:30,水位:60,藍色警戒:30,空氣品質:35,交通:50};
-const TAG={o:'官方通報',m:'媒體報導，待查證',s:'衛星判讀，待查證'};
+const TAG={o:'官方通報',d:'消防局 119 案件，狀況待查證',m:'媒體報導，待查證',s:'衛星判讀，待查證'};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
 const cityList=()=>PLACES.filter(p=>p[5]===3).map(p=>p[0]);
 // 從文字找地點：要有縣市、鄉鎮，或三個字以上的地名才算，避免亂猜
@@ -39,9 +39,15 @@ async function quake(){try{
     put({id:'Q'+f.id,kind:'o',score:m>=6?99:m>=5?92:70,title:`${c[1][0]}附近規模 ${m.toFixed(1)} 地震`,at:f.properties.time,src:'美國地質調查所自動測報，正式數字以中央氣象署為準',url:f.properties.url,why:`深度 ${Math.round(z)} 公里，離${c[1][0]}市區 ${dist(c[0])}`,place:{n:c[1][0],c:c[1][1],t:'',x:c[1][3],y:c[1][4],z:3},sudden:m>=5.5})}
 }catch{}}
 
-/* 電腦版：通報彙整、新聞標題、衛星熱點由本機小程式代抓 */
+/* 消防案件、防災通報、衛星熱點：雲端每 10 分鐘查一次；電腦版自己每分鐘查，開啟時再補上雲端記得的過去 24 小時 */
+const CLOUD='https://raw.githubusercontent.com/ocean700311/taiwan-cctv/data/news.json';let cloudAt=0;
+const grabJ=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():null}catch{return null}};
 async function relay(){
-  if(!LOCAL)return;let d;try{d=await(await fetch('/api/news')).json()}catch{return}
+  const L=await Promise.all([LOCAL?grabJ('/api/news'):null,!LOCAL||nTurn===0?grabJ(CLOUD+'?t='+Math.floor(Date.now()/12e4)):null]);if(L[1])cloudAt=L[1].at;
+  const d={cap:[],news:[],fire:[],fd:[]};for(const x of[L[1],L[0]])if(x)for(const k in d)d[k].push(...x[k]||[]);
+  for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&(!p.t||norm(a.addr).includes(norm(p.t))))||whereIs(a.addr),no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊/.test(a.st),now=Date.now()-a.at<36e5;
+    put({id:'D'+a.id,kind:'d',score:(no?15:a.kind==='火災'?70:74)+(a.n>=20?22:a.n>=10?16:a.n>=5?10:a.n>=3?4:-12)-(/雜草|廢棄物/.test(a.sub)?15:0)-(end?10:0),low:no,title:`${a.addr}${a.kind}${a.sub?`（${a.sub}）`:''}`,at:a.at,src:a.city+'政府消防局',url:a.url,
+      why:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,place:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:a.addr.slice(3)+a.kind})}
   for(const a of (d.cap||[]).sort((a,b)=>a.at-b.at)){if(/氣象署/.test(a.by)&&!/地震|海嘯/.test(a.title))continue; // 警特報已直接讀氣象署
     const road=a.title==='道路封閉';if(!road&&Date.now()-a.at>864e5)continue;
     const p=whereIs(a.text);put({id:'N'+(road||a.title==='水庫放流'?a.title+(p?p.n:a.id):a.id),kind:'o',score:capScore(a.title)-(road&&Date.now()-a.at>864e5?30:0),title:a.title+(p?'：'+p.n:''),at:a.at,src:a.by,url:a.url,why:a.title==='水庫放流'?'下游河邊不要靠近':road&&Date.now()-a.at>864e5?'封閉中，已經好幾天':'官方已發布',text:a.text.slice(0,150),place:p&&toSpot(p),sudden:/地震|海嘯|火災|林火|土石流|鐵路事故|高鐵事故|疏散/.test(a.title)})}
@@ -104,7 +110,7 @@ function paint(){
     (o.cities||[]).slice(0,22).forEach(c=>{const p=PLACES.find(p=>p[5]===3&&norm(p[0])===norm(c)),b=el('button',{type:'button',textContent:c.slice(0,2)});b.onclick=()=>act(o,{n:p[0],c:p[1],t:'',x:p[3],y:p[4],z:3});d.append(b)});
     d.append(a);li.append(d);return li}));
   if(!top.length)$('#newsL').append(el('li',{className:'none',textContent:nLast?'目前沒有新的通報，網頁開著會自動再查':'正在查官方通報和衛星…'}));
-  $('#newsT').textContent=(nLast?`${TW(nLast).slice(11,16)} 更新，`:'')+(LOCAL?'每 1 分鐘自動再查':'每 3 分鐘自動再查')}
+  $('#newsT').textContent=(nLast?`${TW(nLast).slice(11,16)} 更新，`:'')+(LOCAL?'每 1 分鐘自動再查':!cloudAt?'消防和防災通報暫時讀不到':Date.now()-cloudAt>54e5?`雲端從 ${TW(cloudAt).slice(5,16).replace('T',' ')} 起沒有更新，消防案件可能不是最新`:`雲端 ${TW(cloudAt).slice(11,16)} 查過消防和防災通報`)}
 function alertNew(){
   const now=[...NEWS.values()].filter(o=>!o.low);if(!nSeen){nSeen=new Set(now.map(o=>o.id));return}
   const add=now.filter(o=>!nSeen.has(o.id)).sort((a,b)=>b.score-a.score);add.forEach(o=>nSeen.add(o.id));

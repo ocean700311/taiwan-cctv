@@ -1,0 +1,31 @@
+name: 每 10 分鐘查公開通報
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: 查一輪
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          git fetch -q --depth 1 origin data && git show FETCH_HEAD:news.json > "$RUNNER_TEMP/prev.json" || true
+          python3 .github/scripts/feeds.py "$RUNNER_TEMP/prev.json" "$RUNNER_TEMP/out/news.json"
+      - name: 存到 data 分支（只留最新一份）
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -q --orphan data-new
+          git rm -rfq --cached .
+          cp "$RUNNER_TEMP/out/news.json" news.json
+          git add -f news.json
+          git commit -qm "$(date -u +%FT%TZ)"
+          git push -qf origin data-new:data

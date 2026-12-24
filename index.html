@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
-<link rel="stylesheet" href="app.css?v=b02dece3">
+<link rel="stylesheet" href="app.css?v=047019e7">
 </head>
 <body class="vmap">
 <aside id="side">
@@ -46,6 +46,7 @@
   <p class="wl" id="newsT"></p>
   <div class="nb"><button id="bell" type="button">有新線索通知我</button><label id="autoBox" hidden><input type="checkbox" id="autoRec" checked> 突發事件自動錄附近畫面</label></div>
   <ul id="newsL"></ul>
+  <p class="wl" id="fdL">自己打開看的消防局案件：<a href="https://119dts.tncfd.gov.tw/DTS/caselist/html" target="_blank" rel="noopener">臺南市</a> <a href="https://e.ntpc.gov.tw/v3/api/map/dynamic/layer/disaster" target="_blank" rel="noopener">新北市</a></p>
   <div id="nClimate" hidden><h3>海水溫度有沒有異常</h3><p class="wl" id="nSeaT"></p><div id="nSea"></div><button id="nSeaMap" type="button">在地圖上看</button></div>
   <p class="wl" id="nSky"></p>
 </section>
@@ -103,7 +104,7 @@
   <p><b>下載：</b>有「下載照片」「錄影下載」的鏡頭都能存檔。電腦第一次按會問要不要分享這個分頁，按允許就好，存下來只有鏡頭畫面。錄影一次最長 10 分鐘，沒有聲音。YouTube 和只能在官方網站看的鏡頭不提供下載。</p>
   <p><b>突發事件怎麼找：</b>在搜尋欄打一句話，例如「陽明山大爆炸」，會認出地點，由近到遠列出鏡頭。認錯地點時，按搜尋欄下方的其他地點就能換。也可以在地圖上按右鍵（手機長按），找離那個點最近的鏡頭。</p>
   <p><b>附近畫面：</b>按「搜尋」會把最近的幾支同時播出來，沒畫面的自動換下一支。電腦按「全部下載」會錄成一段並排影片，最長 1 分鐘；手機只能存部分鏡頭的照片。</p>
-  <p><b>新聞線索：</b>網頁開著時自動檢查中央氣象署警特報、地震和衛星雲溫。標「待查證」的是電腦自動整理或衛星判讀，還沒有人確認，播出前一定要向消防、警察或主管機關查證。地震取自美國地質調查所的自動測報，正式數字以中央氣象署為準。</p>
+  <p><b>新聞線索：</b>雲端大約每 10 分鐘查一次高雄、臺中、桃園、苗栗、南投消防局的 119 案件、各機關防災通報和衛星熱點，保留 24 小時，電腦關著也會查。基隆、臺東消防局的網站恢復正常後會自動加入。臺南市不允許自動讀取、新北市要真人驗證，請自己按連結看。119 案件是剛受理的內容，可能是誤報；救護案件不收，地點只到路名。網頁開著時還會檢查中央氣象署警特報、地震和衛星雲溫。標「待查證」的是電腦自動整理或衛星判讀，還沒有人確認，播出前一定要向消防、警察或主管機關查證。地震取自美國地質調查所的自動測報，正式數字以中央氣象署為準。</p>
   <p><b>社群按鈕：</b>用同一組關鍵字打開各平台，用你自己的帳號看。網友的畫面要先取得原作者同意才能播出。</p>
   <p><b>衛星怎麼看異常：</b>同一個地方的雲頂 1 小時內降溫 16 度以上、而且低於零下 32 度，會列為「雲團快速變強」。海水溫度是 NASA 衛星資料和往年同一天平均的差距，相差 2 度以上會列出來。這兩個門檻是本站設的，不是官方標準。</p>
   <p><b>往回看：</b>環境部空品測站每 10 分鐘存一張照片，可以選日期時間看過去的畫面。其他鏡頭只有現在的畫面。</p>
@@ -132,7 +133,7 @@
 <script src="sat.js?v=ccb04504"></script>
 <script src="cmap.js?v=f0f3d09f"></script>
 <script src="wall.js?v=586e49a8"></script>
-<script src="news.js?v=4dee405a"></script>
+<script src="news.js?v=4616527a"></script>
 <script src="go.js?v=5d3e442e"></script>
 <script src="install.js?v=02d773db"></script>
 </body>
