@@ -83,8 +83,8 @@ function play(c){
     const keep=el('canvas'),g=keep.getContext('2d');s.prepend(keep);
     let i,tries=0,seen=false,wait=0;
     const link=()=>{
-      i?.remove();i=el('img',{alt:c.name+' 即時影像'});i.style.opacity=0;wait=0;
-      i.onerror=()=>{wait=1e9};i.src=c.url+(tries?(c.url.includes('?')?'&':'?')+'_r='+Date.now():'');keep.after(i)};
+      i?.remove();i=el('img',{alt:c.name+' 即時影像'});if(c.open)i.crossOrigin='anonymous';i.style.opacity=0;wait=0;
+      i.onerror=()=>{if(c.open&&!seen){c.open=false;saveBar(c)}wait=1e9};i.src=c.url+(tries?(c.url.includes('?')?'&':'?')+'_r='+Date.now():'');keep.after(i)};
     const tick=()=>{
       if(i.naturalWidth>1){
         if(i.style.opacity!=='1'){i.style.opacity=1;live('即時')}
@@ -101,21 +101,23 @@ function play(c){
       later(tick,400)};
     link();tick();
   }else if(c.mode==='snap'){
-    const i=el('img',{alt:c.name+' 即時影像'});s.prepend(i);let miss=0;
+    const i=el('img',{alt:c.name+' 即時影像'});if(c.open)i.crossOrigin='anonymous';s.prepend(i);let miss=0;
     const next=()=>{
-      const n=new Image();let over=false;
+      const n=new Image();if(c.open)n.crossOrigin='anonymous';let over=false;
       const end=good=>{if(over)return;over=true;clearTimeout(t);if(!i.isConnected)return;
         if(good){miss=0;i.src=n.src;live(c.k===4?'定時更新的照片':'每 3 秒更新');later(next,c.k===4?20000:3000)}else if(++miss>2)fail(c);else later(next,1500)};
       const t=later(()=>end(false),12000);
-      n.onload=()=>end(true);n.onerror=()=>end(false);n.src=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now()};
+      n.onload=()=>end(true);n.onerror=()=>{if(c.open&&!i.src){c.open=false;saveBar(c)}end(false)};n.src=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now()};
     next();
   }else{
     const f=el('iframe',{title:c.name+' 即時影像',allow:'autoplay; fullscreen; picture-in-picture',allowFullscreen:true}),clr=()=>$('#screen .msg')?.remove();
     f.onload=clr;f.src=c.mode==='yt'?`https://www.youtube.com/embed/${c.url}?autoplay=1&mute=1&playsinline=1`:c.url;s.prepend(f);later(clr,9000);
   }
 }
+// 2026-12-24 實測：這些主機允許網頁直接存檔
+const OPEN=/^https:\/\/(nvr[123]\.hccg\.gov\.tw|cctv(-2)?\.klcg\.gov\.tw|ls\.ardswc\.gov\.tw|cctv4\.itc\.tbkc\.gov\.tw)[:/]/i;
 function show(c,move){
-  cur=c;const v=$('#view');v.hidden=false;v.scrollTop=0;v.style.setProperty('--c',COLOR[c.k]);
+  stopRec();c.open=OPEN.test(c.url);cur=c;saveBar(c);const v=$('#view');v.hidden=false;v.scrollTop=0;v.style.setProperty('--c',COLOR[c.k]);
   $('#vkind').textContent=KIND[c.k];$('#vname').textContent=c.name;favBtn();
   const no='未提供',rows=[['縣市',c.county+c.town||no],[c.k<3?'路名':'地點',c.k<3?c.road||no:c.name]];
   if(c.k<3)rows.push(['里程',c.mile||no],['方向',c.dir||no]);
@@ -130,7 +132,7 @@ function show(c,move){
   if(c.x){selM=L.marker([c.y,c.x],{icon:pin(c,true),zIndexOffset:9999,keyboard:false}).addTo(map);if(move)map.setView([c.y,c.x],Math.max(map.getZoom(),14))}
   history.replaceState(null,'','#'+encodeURIComponent(c.key));document.title=c.name+'｜全台監視器';play(c);
 }
-function hide(){stop();cur=null;$('#view').hidden=true;selM?.remove();history.replaceState(null,'',location.pathname+location.search);document.title='全台監視器｜公開即時影像'}
+function hide(){stopRec();stop();cur=null;$('#view').hidden=true;selM?.remove();history.replaceState(null,'',location.pathname+location.search);document.title='全台監視器｜公開即時影像'}
 function favBtn(){$('#vfav').textContent=favs.has(cur.key)?'已收藏':'收藏'}
 $('#vclose').onclick=hide;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur&&!$('#about').open)hide()});
@@ -138,7 +140,7 @@ $('#vfav').onclick=()=>{const h=favs.has(cur.key);h?favs.delete(cur.key):favs.ad
 $('#vshare').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('連結已複製，貼給同事就能看同一支')}catch{toast('這個瀏覽器不能自動複製，請複製網址列')}};
 let away=0;
 // 切到別的視窗 8 秒後就斷線，不佔機關頻寬；回來自動接上
-document.addEventListener('visibilitychange',()=>{if(!cur||!['img','snap'].includes(cur.mode))return;clearTimeout(away);if(document.hidden)away=setTimeout(()=>{stop();away=0},8000);else if(!away||!timers.length)play(cur)});
+document.addEventListener('visibilitychange',()=>{if(!cur||rec||!['img','snap'].includes(cur.mode))return;clearTimeout(away);if(document.hidden)away=setTimeout(()=>{stop();away=0},8000);else if(!away||!timers.length)play(cur)});
 $('#aboutBtn').onclick=()=>$('#about').showModal();$('#aboutClose').onclick=()=>$('#about').close();
 $('#date').textContent='鏡頭清單整理日期：2026 年 12 月 24 日';
 

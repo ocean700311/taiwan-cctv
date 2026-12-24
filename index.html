@@ -7,15 +7,20 @@
 <meta name="description" content="把全台灣政府公開的即時影像放在同一張地圖：國道、省道、市區路口、觀光景點。">
 <meta name="theme-color" content="#10231f">
 <link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="全台監視器">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
-<link rel="stylesheet" href="app.css?v=4c5b08da">
+<link rel="stylesheet" href="app.css?v=9003c01c">
 </head>
 <body class="vmap">
 <aside id="side">
   <header>
     <h1>全台監視器</h1>
     <p id="sum">讀取鏡頭清單…</p>
+    <button id="install" type="button">安裝</button>
   </header>
   <div id="find">
     <label class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
@@ -37,6 +42,10 @@
 <section id="view" hidden aria-label="即時影像">
   <div class="bar"><span id="vkind"></span><span id="vlive" hidden></span><button id="vfav" type="button">收藏</button><button id="vshare" type="button">複製連結</button><button id="vclose" type="button">關閉</button></div>
   <div id="screen"></div>
+  <div id="capBar"><span id="capTime">正在擷取畫面…</span><button id="capStop" type="button">停止並下載</button></div>
+  <div id="save"><button id="shot" type="button">下載照片</button><button id="rec" type="button">錄影下載</button></div>
+  <p id="saveNote"></p>
+  <a id="saveRaw" target="_blank" rel="noopener" hidden>開啟原圖</a>
   <h2 id="vname"></h2>
   <dl id="info"></dl>
   <a id="voff" target="_blank" rel="noopener"></a>
@@ -57,6 +66,7 @@
     <li>地圖與行政區界：內政部國土測繪中心</li>
   </ul>
   <p><b>要用在新聞播出：</b>請先向畫面資訊裡的提供單位或頻道取得同意，並註明來源。臺北市的路口影像另有加值利用申請規定。</p>
+  <p><b>下載：</b>有「下載照片」「錄影下載」的鏡頭都能存檔。電腦第一次按會問要不要分享這個分頁，按允許就好，存下來只有鏡頭畫面。錄影一次最長 10 分鐘，沒有聲音。YouTube 和只能在官方網站看的鏡頭不提供下載。</p>
   <p><b>還沒收進來、要到官方網站看：</b></p>
   <ul>
     <li><a href="https://iriver.wra.gov.tw/Monitor/Window" target="_blank" rel="noopener">水利署河川監控影像</a></li>
@@ -66,10 +76,17 @@
   <p id="date"></p>
   <button type="button" id="aboutClose">知道了</button>
 </dialog>
+<dialog id="how">
+  <h2 id="howT"></h2>
+  <ol id="howL"></ol>
+  <button type="button" id="howClose">知道了</button>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet.markercluster.js"></script>
 <script src="cams.js?v=1a0cb24a"></script>
-<script src="app.js?v=9ea3681a"></script>
+<script src="save.js?v=34b9e079"></script>
+<script src="app.js?v=eabaa654"></script>
+<script src="install.js?v=a5e0341b"></script>
 </body>
 </html>
