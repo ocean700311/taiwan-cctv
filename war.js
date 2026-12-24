@@ -61,7 +61,7 @@ function feedSet(l){const had=new Set(fL.map(o=>o.id)),was=fL.length;
   const t=l.slice().sort((a,b)=>b.at-a.at);fL=[...new Set([...t.slice(0,8),...t.filter(o=>o.s>=60&&Date.now()-o.at<6*36e5).slice(0,6)])];
   if(was)for(const o of fL)if(!had.has(o.id)&&Date.now()-o.first<15e4&&!fNew.some(x=>x.id===o.id))fNew.push(o);
   if(!fNow)feedGo();else if(fNew.length&&fNow&&!fNow.fresh){clearTimeout(fT);fT=setTimeout(feedGo,200)}}
-function feedGo(){clearTimeout(fT);if(!fL.length){fNow=null;const li=el('li',{className:'now'}),b=el('button',{type:'button'});b.append(el('time',{textContent:TW(Date.now()).slice(11,16)}),el('span',{textContent:nLast?'目前沒有查到重大突發，每分鐘自動再查':'正在查詢…'}),el('small'));li.append(b);$('#feedL').replaceChildren(li);fT=setTimeout(feedGo,2e4);return}
+function feedGo(){clearTimeout(fT);if(!fL.length){fNow=null;const li=el('li',{className:'now'}),b=el('button',{type:'button'});b.append(el('time',{textContent:TW(Date.now()).slice(11,16)}),el('span',{textContent:!nLast?'正在查詢…':LOCAL?'目前沒有查到重大突發，每分鐘自動再查':cloudAt?`到 ${TW(cloudAt).slice(11,16)} 為止沒有查到重大突發。要最快，請開電腦版`:'消防和防災通報暫時讀不到'}),el('small'));li.append(b);$('#feedL').replaceChildren(li);fT=setTimeout(feedGo,2e4);return}
   if(document.hidden){fT=setTimeout(feedGo,2000);return}
   const nu=fNew.shift(),o=nu||fL[fI++%fL.length],[tag,wait]=TAG[o.kind].split('，'),box=$('#feedL'),li=el('li',{className:(o.s>=80?'hi':o.s>=60?'mid':'')+(nu?' nu':'')}),b=el('button',{type:'button'}),x=el('span'),src=el('small',{textContent:tag+(wait?'，'+wait:'')});
   fNow={o,fresh:!!nu};b.append(el('time',{textContent:TW(o.at).slice(11,16)}),x,src);b.onclick=()=>o.place?act(o,o.place):(nCat=catOf(o)==='h'?'h':'',nOpen.add(o.id),paint(),newsPane(true));li.append(b);
