@@ -54,6 +54,6 @@ document.addEventListener('visibilitychange',()=>{if(!wallAt||!$('#view').hidden
 const SOC=[['臉書',q=>`https://www.facebook.com/search/posts?q=${q}`],['脆',q=>`https://www.threads.com/search?q=${q}&serp_type=default&filter=recent`],
   ['Google 找臉書＋脆',q=>`https://www.google.com/search?q=${q}%20(site%3Afacebook.com%20OR%20site%3Athreads.com)&tbs=qdr%3Ad`],
   ['IG',q=>`https://www.instagram.com/explore/search/keyword/?q=${q}`],['X',q=>`https://x.com/search?q=${q}&f=live`],['YouTube',q=>`https://www.youtube.com/results?search_query=${q}`],
-  ['TikTok',q=>`https://www.tiktok.com/search?q=${q}`],['Dcard',q=>`https://www.dcard.tw/search?query=${q}`],['Google 新聞',q=>`https://news.google.com/search?q=${q}%20when%3A1d&hl=zh-TW&gl=TW&ceid=TW%3Azh-Hant`]];
+  ['TikTok',q=>`https://www.tiktok.com/search?q=${q}`],['Dcard',q=>`https://www.dcard.tw/search?query=${q}`],['PTT',q=>`https://www.google.com/search?q=${q}%20site%3Aptt.cc&tbs=qdr%3Ad`],['Google 新聞',q=>`https://news.google.com/search?q=${q}%20when%3A1d&hl=zh-TW&gl=TW&ceid=TW%3Azh-Hant`]];
 const socQ=q=>q.replace(/今天|今日|剛剛|剛才|現在|目前|請問|有沒有|幫我找|好比|附近/g,'').trim().slice(0,40);
 function social(q){const k=encodeURIComponent(socQ(q)||q);return SOC.map(([n,f])=>el('a',{href:f(k),target:'_blank',rel:'noopener',textContent:n}))}

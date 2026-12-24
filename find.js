@@ -36,7 +36,7 @@ function hint(){
   if(s){const d=hits[0]&&hits[0].d;h.append(el('p',{textContent:d>10?`「${me.label}」附近沒有公開鏡頭，最近的在 ${dist(d)} 外`:`離「${me.label}」最近的鏡頭`}))}
   else{const b=el('button',{type:'button',className:'go',textContent:`找離「${opts[0].n}」最近的鏡頭`});b.onclick=()=>spot(opts[0]);h.append(b)}
   const d=el('div');opts.filter(o=>!s||where_(o)!==me.full).slice(s?0:1).forEach(o=>{const b=el('button',{type:'button',textContent:where_(o)});b.onclick=()=>spot(o);d.append(b)});
-  if(s){const x=el('button',{type:'button',textContent:'清除搜尋'});x.onclick=()=>{$('#q').value='';opts=[];wallClose();clearSpot();run();map.setView(...HOME)};d.prepend(x)}
+  if(s){const x=el('button',{type:'button',textContent:'清除搜尋'});x.onclick=()=>{$('#q').value='';opts=[];wallClose();clearSpot();run();home()};d.prepend(x)}
   if(d.children.length)h.append(d)}
 function clearSpot(){if(me&&me.label){me=null;meM?.remove()}hint()}
 function spot(p,open=true,to='list'){

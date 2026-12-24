@@ -28,7 +28,7 @@ let selM=null,meM=null;
 /* 篩選 */
 const RANK=[3,4,2,0,1,5]; // 清單先後：景點、河川、路口、國道、省道、民間
 if(innerWidth<520)$('#q').placeholder='哪裡出事了？';
-$('#sum').textContent=`${C.length.toLocaleString()} 支公開鏡頭`;
+$('#sum').textContent=`新聞戰情室，${C.length.toLocaleString()} 支鏡頭`;
 '基隆市 臺北市 新北市 桃園市 新竹市 新竹縣 苗栗縣 臺中市 彰化縣 南投縣 雲林縣 嘉義市 嘉義縣 臺南市 高雄市 屏東縣 宜蘭縣 花蓮縣 臺東縣 澎湖縣 金門縣 連江縣'.split(' ').forEach(n=>$('#county').append(el('option',{value:n,textContent:n})));
 KIND.forEach((n,k)=>{
   const b=el('button',{type:'button'});b.style.setProperty('--c',COLOR[k]);b.append(n,el('small'));
@@ -59,7 +59,7 @@ function item(c,d){
 function more(){const f=document.createDocumentFragment();hits.slice(shown,shown+60).forEach(c=>f.append(item(c,me?c.d:null)));shown+=60;$('#list').append(f)}
 $('#list').onscroll=e=>{const t=e.target;if(shown<hits.length&&t.scrollTop+t.clientHeight>t.scrollHeight-500)more()};
 let tq;$('#q').oninput=()=>{clearTimeout(tq);tq=setTimeout(()=>typed(false),250)};
-$('#county').onchange=()=>{run(!!$('#county').value);if(!$('#county').value)map.setView(...HOME)};
+$('#county').onchange=()=>{run(!!$('#county').value);if(!$('#county').value)home()};
 $('#fav').onclick=()=>{onlyFav=!onlyFav;$('#fav').setAttribute('aria-pressed',onlyFav);run(onlyFav)};
 $('#near').onclick=()=>{
   const b=$('#near'),done=()=>{b.classList.remove('busy');b.textContent='我附近'};
