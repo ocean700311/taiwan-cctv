@@ -36,19 +36,20 @@ function hint(){
   if(s){const d=hits[0]&&hits[0].d;h.append(el('p',{textContent:d>10?`「${me.label}」附近沒有公開鏡頭，最近的在 ${dist(d)} 外`:`離「${me.label}」最近的鏡頭`}))}
   else{const b=el('button',{type:'button',className:'go',textContent:`找離「${opts[0].n}」最近的鏡頭`});b.onclick=()=>spot(opts[0]);h.append(b)}
   const d=el('div');opts.filter(o=>!s||where_(o)!==me.full).slice(s?0:1).forEach(o=>{const b=el('button',{type:'button',textContent:where_(o)});b.onclick=()=>spot(o);d.append(b)});
-  if(s){const x=el('button',{type:'button',textContent:'結束'});x.onclick=()=>{$('#q').value='';opts=[];wallClose();clearSpot();run();map.setView(...HOME)};d.prepend(x)}
+  if(s){const x=el('button',{type:'button',textContent:'清除搜尋'});x.onclick=()=>{$('#q').value='';opts=[];wallClose();clearSpot();run();map.setView(...HOME)};d.prepend(x)}
   if(d.children.length)h.append(d)}
 function clearSpot(){if(me&&me.label){me=null;meM?.remove()}hint()}
-function spot(p,open=true){
+function spot(p,open=true,to='list'){
   $('#near').setAttribute('aria-pressed','false');$('#county').value='';pick=null;meM?.remove();
   me={x:p.x,y:p.y,label:p.n,full:where_(p)};
   meM=L.circleMarker([p.y,p.x],{radius:11,color:'#c22a20',weight:4,fillColor:'#ffd166',fillOpacity:1}).bindTooltip(p.n,{permanent:true,direction:'top',offset:[0,-10]}).addTo(map);
-  run(true);hint();if(innerWidth<=820)tab('list');if(open)wallOpen({...me,q:$('#q').value.trim()||p.n});else wallClose()}
+  run(true);hint();tab(to);if(open)wallOpen({...me,q:$('#q').value.trim()||p.n});else wallClose()}
 function typed(enter){
   const q=$('#q').value.trim();if(me&&me.label){me=null;meM?.remove()}
   opts=places(q);const top=opts[0];
   const direct=C.some(c=>q.split(/\s+/).map(norm).every(w=>c.s.includes(w)));
   if(q&&top&&(enter&&!(/\d/.test(q)&&direct)||!direct))return spot(top,!!enter); // 一句話或按搜尋：直接找最近
+  if(q&&document.body.classList.contains('vnews'))tab('list');
   hint();run(!!q);if(!enter||!q)return;
   const h=hits.find(c=>c.x);if(h)return wallOpen({x:h.x,y:h.y,label:q,q});
   toast(SKY.test(q)?'幫你打開衛星雲圖':'認不出地點，換成鄉鎮、路名或景點再試一次');if(SKY.test(q))show(SAT)}
@@ -60,7 +61,7 @@ map.on('contextmenu',e=>{opts=[];spot({n:'地圖上選的點',label:1,x:e.latlng
 /* 右邊：依單位、依地區 */
 let tree='by';
 function choose(p){pick=p;if(p&&me&&me.label)clearSpot();run(!!p);if(p&&innerWidth<=820)unit(false)}
-function unit(open){if(open)$('#news').hidden=true,$('#newsBtn').hidden=false;$('#unit').hidden=!open;$('#unitBtn').hidden=open;$('#unitBtn').setAttribute('aria-expanded',open);if(open)grow()}
+function unit(open){$('#unit').hidden=!open;$('#unitBtn').setAttribute('aria-expanded',open);if(open)grow()}
 const tally=(l,f)=>{const m=new Map();for(const c of l){const k=f(c);if(k)m.set(k,(m.get(k)||0)+1)}return m};
 const row=(t,n,f)=>{const b=el('button',{type:'button',textContent:t});b.append(el('small',{textContent:n.toLocaleString()+' 支'}));b.onclick=f;return b};
 const fold=(t,n,fill)=>{const d=el('details'),s=el('summary',{textContent:t});s.append(el('small',{textContent:n.toLocaleString()+' 支'}));d.append(s);d.ontoggle=()=>{if(d.open&&d.children.length===1)d.append(...fill())};return d};
@@ -72,7 +73,7 @@ function grow(){
   else[...$('#county').options].slice(1).forEach(({value:a})=>{const l=C.filter(c=>c.county===a);T.append(fold(a,l.length,()=>[row(a+' 全部',l.length,()=>choose({t:a,f:c=>c.county===a})),
     ...big(tally(l,c=>c.town)).map(([t,n])=>{const tl=l.filter(c=>c.town===t);return fold(t,n,()=>[row(t+' 全部',n,()=>choose({t:a+t,f:c=>c.county===a&&c.town===t})),...big(tally(tl,c=>c.vill)).map(([v,m])=>row(v,m,()=>choose({t:a+t+v,f:c=>c.county===a&&c.town===t&&c.vill===v})))])})]))});
 }
-$('#unitBtn').onclick=()=>unit(true);$('#uClose').onclick=()=>unit(false);
+$('#unitBtn').onclick=()=>unit($('#unit').hidden);$('#uClose').onclick=()=>unit(false);
 $('#uBy').onclick=()=>{tree='by';grow()};$('#uAt').onclick=()=>{tree='at';grow()};
 
 /* 環境部空品測站：每 10 分鐘一張，可以往回看 */
@@ -87,4 +88,4 @@ $('#back').onclick=e=>{const m=e.target.dataset.m;if(!m||!cur)return;cur.at=m===
 $('#bt').onchange=e=>{if(!e.target.value||!cur)return;cur.at=Math.floor(Date.parse(e.target.value+':00+08:00')/6e5)*6e5;play(cur)};
 let LOCAL=false; // 電腦版監視台才有代抓新聞和直接錄影
 const begin=async()=>{if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))try{const r=await fetch('/api/hi');LOCAL=r.ok&&(await r.json()).app==='cctv'}catch{}
-  $('#autoBox').hidden=!LOCAL;if(innerWidth>=1250&&$('#wall').hidden&&$('#view').hidden)newsPane(true);else paint();news();setInterval(news,EVERY);recState()};
+  $('#autoBox').hidden=!LOCAL;paint();news();setInterval(news,EVERY);recState()};

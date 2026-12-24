@@ -17,11 +17,11 @@ const dist=d=>d<1?Math.round(d*1000)+' 公尺':d.toFixed(1)+' 公里';
 const HOME=[[23.75,120.95],innerWidth<=820?7:8];
 const map=L.map('map',{zoomControl:false,minZoom:6,maxZoom:18}).setView(...HOME);
 L.control.zoom({position:'bottomright',zoomInTitle:'放大',zoomOutTitle:'縮小'}).addTo(map);
-L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',{maxZoom:18,attribution:'地圖：內政部國土測繪中心'}).addTo(map);
+L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',{className:'base',maxZoom:18,attribution:'地圖：內政部國土測繪中心'}).addTo(map);
 map.attributionControl.setPrefix('');
 const pin=(c,sel)=>{const s=sel?24:18;return L.divIcon({className:'',html:`<div class="pin${sel?' on':''}" style="--c:${COLOR[c.k]};width:${s}px;height:${s}px"></div>`,iconSize:[s,s]})};
 const group=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:56,disableClusteringAtZoom:16,showCoverageOnHover:false,
-  iconCreateFunction:g=>{const n=g.getChildCount(),s=n<10?34:n<100?42:n<1000?52:62;return L.divIcon({className:'',html:`<div class="clu" style="width:${s}px;height:${s}px">${n}</div>`,iconSize:[s,s]})}}).addTo(map);
+  iconCreateFunction:g=>{const n=g.getChildCount(),s=n<10?30:n<100?36:n<1000?44:54;return L.divIcon({className:'',html:`<div class="clu" style="width:${s}px;height:${s}px">${n}</div>`,iconSize:[s,s]})}}).addTo(map);
 C.forEach(c=>{if(c.x)c.m=L.marker([c.y,c.x],{icon:pin(c),title:c.name,keyboard:false}).on('click',()=>show(c))});
 let selM=null,meM=null;
 
@@ -72,6 +72,9 @@ $('#near').onclick=()=>{
    ()=>{done();toast('沒有取得位置，請允許瀏覽器使用定位')},{timeout:12000,maximumAge:60000})};
 
 /* 影像 */
+// 臺中官方頁把寬螢幕畫面壓成 352×240、放在路名下面（2026-12-24 實測在 11,37）：對準畫面放大，還原比例
+function fitTc(box,f){if(!/^https:\/\/motoretag\.taichung\./.test(f.src))return;
+  const set=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!f.isConnected)return f.isConnected||ro.disconnect();const a=w/352,b=h/240;f.style.cssText=`width:1800px;height:300px;right:auto;bottom:auto;background:#0b1412;transform-origin:0 0;transform:translate(${-11*a}px,${-37*b}px) scale(${a},${b})`},ro=new ResizeObserver(set);ro.observe(box);set()}
 function stop(){$('#vlive').hidden=true;timers.forEach(clearTimeout);timers=[];const s=$('#screen');s.querySelectorAll('img').forEach(i=>{i.onload=i.onerror=null;i.src='data:,'});s.replaceChildren()}
 function msg(t,load){let m=$('#screen .msg');if(!m){m=el('div');$('#screen').append(m)}m.className='msg'+(load?' load':'');m.replaceChildren(el('div',{textContent:t}));return m}
 const live=t=>{$('#screen .msg')?.remove();$('#vlive').textContent=t;$('#vlive').hidden=false};
@@ -118,7 +121,7 @@ function play(c){
     next();
   }else{
     const f=el('iframe',{title:c.name+' 即時影像',allow:'autoplay; fullscreen; picture-in-picture',allowFullscreen:true}),clr=()=>$('#screen .msg')?.remove();
-    f.onload=clr;f.src=c.mode==='yt'?`https://www.youtube.com/embed/${c.url}?autoplay=1&mute=1&playsinline=1`:c.url;s.prepend(f);later(clr,9000);
+    f.onload=clr;f.src=c.mode==='yt'?`https://www.youtube.com/embed/${c.url}?autoplay=1&mute=1&playsinline=1`:c.url;s.prepend(f);fitTc(s,f);later(clr,9000);
   }
 }
 // 2026-12-24 實測：這些主機允許網頁直接存檔
@@ -144,7 +147,7 @@ function hide(){stopRec();stop();cur=null;$('#view').hidden=true;selM?.remove();
 function favBtn(){$('#vfav').textContent=favs.has(cur.key)?'已收藏':'收藏'}
 $('#vclose').onclick=hide;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&cur&&!$('#about').open)hide()});
-$('#vfav').onclick=()=>{const h=favs.has(cur.key);h?favs.delete(cur.key):favs.add(cur.key);store.set(favs);favBtn();toast(h?'已取消收藏':'已收藏，按搜尋欄下方的「收藏」就找得到');if(onlyFav)run()};
+$('#vfav').onclick=()=>{const h=favs.has(cur.key);h?favs.delete(cur.key):favs.add(cur.key);store.set(favs);favBtn();toast(h?'已取消收藏':'已收藏，在「找鏡頭」按「收藏」就找得到');if(onlyFav)run()};
 $('#vshare').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('連結已複製，貼給同事就能看同一支')}catch{toast('這個瀏覽器不能自動複製，請複製網址列')}};
 let away=0;
 // 切到別的視窗 8 秒後就斷線，不佔機關頻寬；回來自動接上
@@ -154,5 +157,5 @@ $('#date').textContent='鏡頭清單整理日期：2026 年 12 月 24 日';
 
 /* 手機：地圖／清單切換 */
 function layout(){document.documentElement.style.setProperty('--top',innerWidth<=820&&document.body.classList.contains('vmap')?$('#side').offsetHeight+'px':'0px');document.documentElement.style.setProperty('--sw',$('#side').offsetWidth+'px');map.invalidateSize()}
-const tab=v=>{document.body.className='v'+v;[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));layout()};
-$('#tabs').onclick=e=>{if(e.target.dataset.v)tab(e.target.dataset.v)};addEventListener('resize',layout);
+const tab=v=>{document.body.classList.remove('vnews','vmap','vlist');document.body.classList.add('v'+v);[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));layout()};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.v)};addEventListener('resize',layout);

@@ -13,48 +13,48 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
-<link rel="stylesheet" href="app.css?v=c3d01974">
+<link rel="stylesheet" href="app.css?v=1cafa263">
 </head>
-<body class="vmap">
+<body class="vnews">
 <aside id="side">
   <header>
-    <h1>全台監視器</h1>
-    <p id="sum">讀取鏡頭清單…</p>
-    <button id="install" type="button">安裝</button>
-  </header>
-  <div id="find">
+    <div class="brand"><h1>全台監視器</h1><p id="sum">讀取鏡頭清單…</p><button id="install" type="button">安裝</button></div>
     <p id="ask">哪裡出事了？</p>
     <form id="go"><label class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
       <input id="q" type="search" placeholder="打地名或事件" aria-label="搜尋鏡頭或事件地點" autocomplete="off"></label><button type="submit">搜尋</button></form>
     <div id="tips"></div>
-    <div id="hint" hidden></div>
-    <div class="row">
-      <select id="county" aria-label="選縣市"><option value="">全部縣市</option></select>
-      <button id="near" type="button" aria-pressed="false">我附近</button>
-      <button id="fav" type="button" aria-pressed="false">收藏</button>
+  </header>
+  <div id="hint" hidden></div>
+  <nav id="tabs" aria-label="切換畫面"><button type="button" data-v="news" class="on" id="newsBtn">新聞線索<b id="newsN"></b></button><button type="button" data-v="map">地圖</button><button type="button" data-v="list">找鏡頭</button></nav>
+  <section id="news" aria-label="新聞線索">
+    <div id="nRun"><i></i><b id="nLive">正在更新…</b><button id="bell" type="button">有新線索通知我</button><span id="nBar"></span></div>
+    <p class="wl" id="newsT"></p>
+    <label id="autoBox" hidden><input type="checkbox" id="autoRec" checked> 突發事件自動錄附近畫面</label>
+    <div id="nPick" role="group" aria-label="線索種類"></div>
+    <ul id="newsL"></ul>
+    <div id="nClimate" hidden><h3>海水溫度有沒有異常</h3><p class="wl" id="nSeaT"></p><div id="nSea"></div><button id="nSeaMap" type="button">在地圖上看</button></div>
+    <p class="wl" id="nSky"></p>
+    <p class="wl" id="fdL">自己打開看的消防局案件：<a href="https://119dts.tncfd.gov.tw/DTS/caselist/html" target="_blank" rel="noopener">臺南市</a> <a href="https://e.ntpc.gov.tw/v3/api/map/dynamic/layer/disaster" target="_blank" rel="noopener">新北市</a></p>
+  </section>
+  <section id="cams" aria-label="找鏡頭">
+    <div id="find">
+      <div class="row">
+        <select id="county" aria-label="選縣市"><option value="">全部縣市</option></select>
+        <button id="near" type="button" aria-pressed="false">我附近</button>
+        <button id="fav" type="button" aria-pressed="false">收藏</button>
+      </div>
+      <div id="kinds" role="group" aria-label="選類別"></div>
+      <button id="unitBtn" type="button" aria-expanded="false">依單位、鄉鎮或村里找</button>
     </div>
-    <div id="kinds" role="group" aria-label="選類別"></div>
-  </div>
-  <p id="count" aria-live="polite"></p>
-  <ul id="list"></ul>
+    <p id="count" aria-live="polite"></p>
+    <ul id="list"></ul>
+  </section>
   <footer><button id="aboutBtn" type="button">資料來源與使用說明</button> <a id="getFile" href="taiwan-cctv.html" download="全台監視器.html">下載這個網頁</a></footer>
 </aside>
 <main id="map" aria-label="鏡頭地圖"></main>
-<button id="newsBtn" type="button">新聞線索 <b id="newsN"></b></button>
-<section id="news" hidden aria-label="新聞線索">
-  <div class="wh"><h2>新聞線索</h2><button id="newsClose" type="button">收起</button></div>
-  <div id="nRun"><i></i><b id="nLive">正在更新…</b><span id="nBar"></span></div>
-  <p class="wl" id="newsT"></p>
-  <div class="nb"><button id="bell" type="button">有新線索通知我</button><label id="autoBox" hidden><input type="checkbox" id="autoRec" checked> 突發事件自動錄附近畫面</label></div>
-  <ul id="newsL"></ul>
-  <p class="wl" id="fdL">自己打開看的消防局案件：<a href="https://119dts.tncfd.gov.tw/DTS/caselist/html" target="_blank" rel="noopener">臺南市</a> <a href="https://e.ntpc.gov.tw/v3/api/map/dynamic/layer/disaster" target="_blank" rel="noopener">新北市</a></p>
-  <div id="nClimate" hidden><h3>海水溫度有沒有異常</h3><p class="wl" id="nSeaT"></p><div id="nSea"></div><button id="nSeaMap" type="button">在地圖上看</button></div>
-  <p class="wl" id="nSky"></p>
-</section>
 <div id="flash" hidden role="alert"></div>
 <button id="recS" type="button" hidden></button>
 <button id="satBtn" type="button">衛星雲圖</button>
-<button id="unitBtn" type="button" aria-expanded="false">單位／地區</button>
 <section id="unit" hidden aria-label="依單位或地區找鏡頭">
   <div class="uh"><button id="uBy" type="button" aria-pressed="true">依單位</button><button id="uAt" type="button" aria-pressed="false">縣市到村里</button><button id="uClose" type="button">收起</button></div>
   <div id="tree"></div>
@@ -67,7 +67,6 @@
   <div id="wallCap"><span id="wallTime"></span><button id="wallStop" type="button">停止並下載</button></div>
   <button id="wallMore" type="button">再看 4 支</button>
 </section>
-<nav id="tabs"><button type="button" data-v="map" class="on">地圖</button><button type="button" data-v="list">清單</button></nav>
 
 <section id="view" hidden aria-label="即時影像">
   <div class="bar"><span id="vkind"></span><span id="vlive" hidden></span><button id="vfav" type="button">收藏</button><button id="vshare" type="button">複製連結</button><button id="vclose" type="button">關閉</button></div>
@@ -129,12 +128,12 @@
 <script src="cams.js?v=42ef7cf2"></script>
 <script src="places.js?v=fb158be8"></script>
 <script src="save.js?v=b57ce4cd"></script>
-<script src="app.js?v=3e9fa60a"></script>
-<script src="find.js?v=909465e5"></script>
+<script src="app.js?v=a650a780"></script>
+<script src="find.js?v=342262dd"></script>
 <script src="sat.js?v=ccb04504"></script>
 <script src="cmap.js?v=f0f3d09f"></script>
-<script src="wall.js?v=586e49a8"></script>
-<script src="news.js?v=9e42b859"></script>
+<script src="wall.js?v=810506e4"></script>
+<script src="news.js?v=ddfccdc1"></script>
 <script src="go.js?v=5d3e442e"></script>
 <script src="install.js?v=02d773db"></script>
 </body>

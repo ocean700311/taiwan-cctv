@@ -17,7 +17,7 @@ function wallDraw(){
   const w=wallAt;if(!w)return;hideView();wallStop();$('#wall').hidden=false;$('#wall').scrollTop=0;
   $('#wallT').textContent=`離「${w.label}」最近的畫面`;$('#wallS').replaceChildren(...social(w.q||w.label));
   wallQ=[...w.list];const wr=$('#wallRec');wr.hidden=!wallQ.length;shots=null;wr.textContent=LOCAL?'全部錄下來':canTab?'全部下載':'下載照片';
-  if(!wallQ.length){$('#wallGrid').append(el('p',{className:'none',textContent:'20 公里內沒有能直接播的公開鏡頭，請看清單，或用上面的按鈕找現場畫面'}));$('#wallMore').hidden=true;return}
+  if(!wallQ.length){$('#wallGrid').append(el('p',{className:'none',textContent:'20 公里內沒有能直接播的公開鏡頭，請看「找鏡頭」，或用上面的按鈕找現場畫面'}));$('#wallMore').hidden=true;return}
   wallFill(innerWidth<=820?4:6)}
 function wallFill(n){for(let i=0;i<n&&wallQ.length;i++)wallTile(...wallQ.shift());$('#wallMore').hidden=!wallQ.length}
 function wallTile(d,c,before=null){
@@ -28,7 +28,7 @@ function wallTile(d,c,before=null){
   const on_=()=>f.isConnected,ok=()=>m.remove();
   const bad=()=>{if(!on_())return;const nx=wallQ.shift();if(nx){const at=f.nextSibling;f.remove();wallTile(...nx,at)}else{m.className='wait off';m.textContent='現在沒有畫面';s.append(m)}};
   if(c.mode==='yt'&&FILE){m.className='wait off';m.replaceChildren(el('a',{href:'https://www.youtube.com/watch?v='+c.url,target:'_blank',rel:'noopener',textContent:'到 YouTube 看直播'}));return}
-  if(c.mode==='yt'||c.mode==='frame'){const i=el('iframe',{title:c.name,allow:'autoplay; fullscreen'});i.onload=ok;i.src=c.mode==='yt'?`https://www.youtube.com/embed/${c.url}?autoplay=1&mute=1&playsinline=1`:c.url;s.prepend(i);wLater(ok,9000);return}
+  if(c.mode==='yt'||c.mode==='frame'){const i=el('iframe',{title:c.name,allow:'autoplay; fullscreen'});i.onload=ok;i.src=c.mode==='yt'?`https://www.youtube.com/embed/${c.url}?autoplay=1&mute=1&playsinline=1`:c.url;s.prepend(i);fitTc(s,i);wLater(ok,9000);return}
   if(c.mode==='air'){let k=1;const i=el('img',{alt:c.name});i.onload=ok;i.onerror=()=>{if(++k>7)bad();else i.src=airUrl(c,flat()-k*6e5)};i.src=airUrl(c,flat()-6e5);s.prepend(i);return}
   if(c.mode==='snap'){
     const i=el('img',{alt:c.name});if(OPEN.test(c.url))i.crossOrigin='anonymous';s.prepend(i);let miss=0;
