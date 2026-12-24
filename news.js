@@ -8,7 +8,7 @@ const OLD=/判刑|起訴|一審|二審|三審|定讞|判賠|羈押|交保|開庭
 const FOLLOW=/探視|慰問|籲|保障|保險|補助|修法|究責|檢討|家屬|告別|頭七|生前|暴言|發聲|私下|曝光|真相|內幕|網戰|身分|背景|後續|尋獲|獲救|落幕|送醫不治|回應|道歉|懲處|批|質詢/;
 const FAM={爆炸:'火',火警:'火',外洩中毒:'火'};
 const CAPV={地震:92,海嘯:99,土石流:86,大規模崩塌:86,淹水:78,颱風:90,降雨:72,雷雨:80,鐵路事故:88,高鐵事故:90,道路封閉:62,停電:64,停水:40,行動電話中斷:50,市話通訊中斷:45,林火:88,火災:90,疏散避難:92,國家級:95,空襲:99,輻射:97,低溫:48,強風:46,濃霧:44,高溫:46,水庫放流:30,河川高水位:74,傳染病:40,停班停課:85,開設:55,枯旱:30,水位:60,藍色警戒:30,空氣品質:35,交通:50};
-const TAG={o:'官方通報',d:'消防局 119 案件，狀況待查證',m:'媒體報導，待查證',s:'衛星判讀，待查證',r:'高速公路局即時事件',b:'警廣路況，待查證',h:'Google 搜尋趨勢，待查證',p:'PTT 貼文，待查證'};
+const TAG={o:'官方通報',d:'消防局 119 案件，狀況待查證',m:'媒體報導，待查證',s:'衛星判讀，待查證',r:'高速公路局即時事件',b:'警廣路況，待查證',h:'Google 搜尋趨勢，待查證',p:'PTT 貼文，待查證',q:'中央氣象署地震報告',e:'歐洲地震中心自動測報，等氣象署確認'};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
 const cityList=()=>PLACES.filter(p=>p[5]===3).map(p=>p[0]);
 // 從文字找地點：要有縣市、鄉鎮，或三個字以上的地名才算，避免亂猜
@@ -40,26 +40,30 @@ function warn(){return new Promise(r=>{
   document.body.append(f)})}
 const capScore=t=>{for(const[k,v]of Object.entries(CAPV))if(t.includes(k))return v;return 40};
 
-/* 地震：美國地質調查所自動測報 */
-async function quake(){try{
-  const d=await(await fetch('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=21&maxlatitude=26.5&minlongitude=119&maxlongitude=123.5&minmagnitude=4&orderby=time&limit=6&starttime='+new Date(Date.now()-2*864e5).toISOString())).json();
-  for(const f of d.features){const[x,y,z]=f.geometry.coordinates,m=f.properties.mag,c=PLACES.filter(p=>p[5]===3).map(p=>[km({x,y},{x:p[3],y:p[4]}),p]).sort((a,b)=>a[0]-b[0])[0];
-    put({id:'Q'+f.id,kind:'o',score:m>=6?99:m>=5?92:70,title:`${c[1][0]}附近規模 ${m.toFixed(1)} 地震`,at:f.properties.time,src:'美國地質調查所自動測報，正式數字以中央氣象署為準',url:f.properties.url,why:`深度 ${Math.round(z)} 公里，離${c[1][0]}市區 ${dist(c[0])}`,place:{n:c[1][0],c:c[1][1],t:'',x:c[1][3],y:c[1][4],z:3},sudden:m>=5.5})}
-}catch{}}
-
+/* 地震：氣象署地震報告（電腦版每 20 秒查）＋歐洲地震中心即時推送，誰先到先亮；氣象署一公布就換成官方數字 */
+let eqOn=false;
+const eqScore=(m,lv=0)=>m>=6||lv>=6?99:m>=5.5||lv>=5?94:m>=5?84:lv>=4||m>=4.5?74:62;
+const eqSpot=(x,y)=>{let b=null,d=1e9;for(const p of PLACES){if(p[5]!==1)continue;const k=km({x,y},{x:p[3],y:p[4]});if(k<d){d=k;b=p}}return{d,s:{n:b[0],c:b[1],t:b[0],x:b[3],y:b[4],z:1}}};
+function eqPut(a){for(const o of NEWS.values())if(o.id[0]==='E'&&Math.abs(o.at-a.at)<3e5)o.low=true;
+  const{d,s}=eqSpot(a.x,a.y);put({id:'Q'+a.id,kind:'q',score:eqScore(a.m,a.lv),title:`${a.where}規模 ${a.m.toFixed(1)} 地震`,at:a.at,src:'中央氣象署',url:'https://www.cwa.gov.tw/V8/C/E/index.html',why:`${a.top?`最大震度 ${a.lvt}（${a.top}），`:''}深度 ${a.deep}`,text:`震央離${s.c}${s.n} ${dist(d)}，發生後 ${Math.max(1,Math.round((a.pub-a.at)/6e4))} 分鐘公布`,place:s,eq:{x:a.x,y:a.y,m:a.m},sudden:a.m>=5.5||a.lv>=5,q:'地震 '+a.where})}
+function eqLive(){let ws;try{ws=new WebSocket('wss://www.seismicportal.eu/standing_order/websocket')}catch{return}
+  ws.onopen=()=>eqOn=true;ws.onclose=()=>{eqOn=false;setTimeout(eqLive,15e3)};
+  ws.onmessage=e=>{try{const p=JSON.parse(e.data).data.properties,at=Date.parse(p.time);if(!(p.lat>21&&p.lat<26.5&&p.lon>119&&p.lon<123.5&&p.mag>=3.5)||Date.now()-at>36e5)return;
+    const same=[...NEWS.values()].some(o=>o.id[0]==='Q'&&Math.abs(o.at-at)<3e5),{d,s}=eqSpot(p.lon,p.lat);
+    put({id:'E'+p.unid,kind:'e',low:same,score:eqScore(p.mag),title:`${s.c}${s.n}附近規模 ${p.mag.toFixed(1)} 地震`,at,src:'EMSC-CSEM SeismicPortal',url:'https://www.seismicportal.eu/',why:`深度 ${Math.round(Math.abs(p.depth))} 公里，離${s.n} ${dist(d)}。初步數字會再修正`,place:s,eq:{x:p.lon,y:p.lat,m:p.mag},sudden:p.mag>=5.5,q:'地震 '+s.c});alertNew();paint()}catch{}}}
 /* 消防案件、防災通報、衛星熱點：雲端每 10 分鐘查一次；電腦版自己每分鐘查，開啟時再補上雲端記得的過去 24 小時 */
 const CLOUD='https://raw.githubusercontent.com/ocean700311/taiwan-cctv/data/news.json';let cloudAt=0;
 const grabJ=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():null}catch{return null}};
 async function relay(){
   const L=await Promise.all([LOCAL?grabJ('/api/news'):null,!LOCAL||nTurn===0?grabJ(CLOUD+'?t='+Math.floor(Date.now()/12e4)):null]);if(L[1])cloudAt=L[1].at;for(const x of[L[1],L[0]])for(const k in x?.src||{})SRCT[k]=Math.max(SRCT[k]||0,x.src[k]);
-  const d={cap:[],news:[],fire:[],fd:[],road:[],hot:[],ptt:[],rail:[]};for(const x of[L[1],L[0]])if(x)for(const k in d)d[k].push(...x[k]||[]);
+  const d={cap:[],news:[],fire:[],fd:[],road:[],hot:[],ptt:[],rail:[],quake:[]};for(const x of[L[1],L[0]])if(x)for(const k in d)d[k].push(...x[k]||[]);
   for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&p.t&&norm(a.addr).includes(norm(p.t)))||r.find(p=>p.z===1&&p.c===a.city)||r.find(p=>p.z===3&&norm(p.n)===norm(a.city))||null,no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊|離開/.test(a.st),now=Date.now()-a.at<36e5;
     put({id:'D'+a.id,kind:'d',score:(no?15:a.kind==='火災'?70:74)+(a.n>=20?22:a.n>=10?16:a.n>=5?10:a.n>=3?4:a.n?-12:0)-(/雜草|廢棄物/.test(a.sub)?15:0)-(end?10:0),low:no,title:`${a.addr}${a.kind}${a.sub?`（${a.sub}）`:''}`,at:a.at,src:a.city+'政府消防局',url:a.url,
       why:!a.n?`${a.city}消防局沒有公布出動幾隊${a.st?'。目前：'+a.st:''}`:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,log:a.log?.length>=(NEWS.get('D'+a.id)?.log?.length||0)?a.log:NEWS.get('D'+a.id)?.log,n:a.n,st:a.st,place:a.x?{n:p?.n||a.city,c:a.city,t:p?.t||'',x:a.x,y:a.y,z:4}:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:a.addr.slice(3)+a.kind})}
-  for(const a of (d.cap||[]).sort((a,b)=>a.at-b.at)){if(/氣象署/.test(a.by)&&!/地震|海嘯/.test(a.title))continue; // 警特報已直接讀氣象署
+  for(const a of (d.cap||[]).sort((a,b)=>a.at-b.at)){if(/氣象署/.test(a.by)&&!/海嘯/.test(a.title))continue; // 警特報已直接讀氣象署
     const road=a.title==='道路封閉';if(!road&&Date.now()-a.at>864e5)continue;
     const p=whereIs(a.text);put({id:'N'+(road||a.title==='水庫放流'?a.title+(p?p.n:a.id):a.id),kind:'o',score:capScore(a.title)-(road&&Date.now()-a.at>864e5?30:0),title:a.title+(p?'：'+p.n:''),at:a.at,src:a.by,url:a.url,why:a.title==='水庫放流'?'下游河邊不要靠近':road&&Date.now()-a.at>864e5?'封閉中，已經好幾天':'官方已發布',text:a.text.slice(0,150),place:p&&toSpot(p),sudden:/地震|海嘯|火災|林火|土石流|鐵路事故|高鐵事故|疏散/.test(a.title)})}
-  roads(d.road,L[0]);
+  roads(d.road,L[0]);d.quake.forEach(eqPut);
   for(const a of d.rail){const p=whereIs(a.sec);put({id:'L'+a.id,kind:'o',score:/中斷|停駛|出軌|撞|死傷|不通/.test(a.why+a.text)?86:62,title:`臺鐵 ${a.sec} ${a.why}`.slice(0,60),at:a.at,src:'國營臺灣鐵路公司',url:'https://www.railway.gov.tw/tra-tip-web/tip/tip007/tip711/blockList',why:a.text||'臺鐵公告行車受影響',place:p&&toSpot(p),q:'臺鐵 '+a.sec})}
   for(const a of d.hot){if(Date.now()-a.at>864e5)continue;const s=SUDDEN.find(x=>x[2].test(a.title)),p=s&&whereIs(a.title); // 搜尋熱度：突發字眼才進「全部」
     put({id:'T'+a.id,kind:'h',quiet:!s||OLD.test(a.title),score:(s?62:40)+Math.min(14,Math.log10(a.n+1)*4),title:a.title,at:a.at,src:'Google 搜尋趨勢',url:'https://trends.google.com/trending?geo=TW',why:`約 ${a.n.toLocaleString()} 人以上正在搜尋`,q:a.title,place:p&&toSpot(p)})}
@@ -73,7 +77,7 @@ async function relay(){
     const g=G.find(g=>(g.s===s||(FAM[g.s[1]]&&FAM[g.s[1]]===FAM[s[1]]))&&(km(g.p,p)<6||(g.p.c===p.c&&(g.p.z===3||p.z===3))));
     if(g){g.l.push(a);if(s[0]>g.s[0])g.s=s;if(p.z!==3&&g.p.z===3)g.p=p}else G.push({s,p,l:[a]})}
   for(const g of G){g.l.sort((a,b)=>b.at-a.at);const by=[...new Set(g.l.map(a=>a.by))],old=g.l.at(-1),fresh=Date.now()-old.at<36e5,main=g.l.find(a=>!FOLLOW.test(a.title)),t=main||g.l[0];
-    put({id:'M'+(FAM[g.s[1]]||g.s[1])+g.p.c+(g.p.z===3?'':g.p.t||g.p.n)+TW(old.at).slice(0,10),kind:'m',score:g.s[0]+(by.length>1?4:0)+(fresh?6:-8)-(main?0:35),title:t.title,at:t.at,src:by.slice(0,4).join('、'),url:t.url,why:`${main?'':'後續報導，'}${g.s[1]}，${by.length>1?by.length+' 家媒體都在報':'目前 1 家媒體報導'}${fresh?'，1 小時內新出現':''}`,media:by.length,place:toSpot(g.p),sudden:g.s[0]>=78&&fresh&&!!main,q:g.p.n+g.s[1]})}
+    put({id:'M'+(FAM[g.s[1]]||g.s[1])+g.p.c+(g.p.z===3?'':g.p.t||g.p.n)+TW(old.at).slice(0,10),kind:'m',score:g.s[0]+(by.length>1?4:0)+(fresh?6:-8)-(main?0:35),title:t.title,at:t.at,src:by.slice(0,4).join('、'),url:t.url,why:`${main?'':'後續報導，'}${g.s[1]}，${by.length>1?by.length+' 家媒體都在報':'目前 1 家媒體報導'}${fresh?'，1 小時內新出現':''}`,media:by.length,main:!!main,born:old.at,place:toSpot(g.p),sudden:g.s[0]>=78&&fresh&&!!main,q:g.p.n+g.s[1]})}
   for(const a of d.fire||[]){const v=PLACES.filter(p=>p[5]===2).map(p=>[km(a,{x:p[3],y:p[4]}),p]).sort((x,y)=>x[0]-y[0])[0];if(v[0]>4)continue;
     put({id:'F'+a.id,kind:'s',score:a.known?20:52+Math.min(20,a.frp),title:`${v[1][1]}${v[1][2]}${v[1][0]}附近有熱點`,at:a.at,src:'NASA 衛星',url:'https://firms.modaps.eosdis.nasa.gov/map/#d:24hrs;@'+a.x.toFixed(2)+','+a.y.toFixed(2)+',11z',why:a.known?'前幾天也有，多半是工廠':'前 7 天沒出現過，可能是火災、燒田或工廠',place:{n:v[1][0],c:v[1][1],t:v[1][2],x:a.x,y:a.y,z:2},low:a.known})}
 }
@@ -132,22 +136,36 @@ function newsPane(open){if(open){unit(false);tab('news');paint()}else if(innerWi
 function act(o,p){$('#q').value=o.q||p.n+(o.kind==='m'?'':/特報|警報|地震/.test(o.title)?o.title.replace(/.*?(\S+(特報|警報))$/,'$1'):'');opts=[];spot(p,true,'news')}
 // 分類：突發、天氣水情、道路交通
 const CATS=[['','全部'],['e','突發'],['w','天氣水情'],['t','道路交通'],['h','熱議']];let nCat='';const nOpen=new Set();
-const catOf=o=>/^[TB]/.test(o.id)?'h':/^[RL]/.test(o.id)?/火|災害/.test(o.title)?'e':'t':/^[DMQF]/.test(o.id)||/停電|停水|通訊|火|爆|土石流|崩塌/.test(o.title)?'e':/^[WKS]/.test(o.id)||/特報|雨|水|颱風|風|溫|霧|停班|枯旱|空氣/.test(o.title.split('：')[0])?'w':/道路|鐵路|高鐵|交通/.test(o.title)?'t':'e';
+/* 只留有新聞價值、又新的：小火警、例行特報、後續報導、幾小時前的舊消息、慢半拍的來源都不列 */
+function worth(o){const h=(Date.now()-o.at)/36e5;if(o.low)return false;switch(o.id[0]){
+  case'D':return!(o.n&&o.n<3)&&!/返隊|完成|歸隊|離開/.test(o.st||'')&&h<(o.n>=5?4:1.5);
+  case'R':return!o.st&&h<2&&(o.big_||/死|傷|翻覆|起火|火燒|全部車道/.test(o.why+o.text));
+  case'L':return h<3;
+  case'M':return!!o.main&&h<3&&Date.now()-o.born<5*36e5;
+  case'N':return h<4&&/海嘯|火災|林火|土石流|崩塌|鐵路事故|高鐵事故|疏散|停電|停班|淹水|輻射|空襲|國家級/.test(o.title);
+  case'W':return h<12&&o.score>=72;
+  case'Q':case'E':return h<(o.eq.m>=5.5?24:6);
+  case'T':return h<4;case'B':return h<2}return false}
+const catOf=o=>/^[TB]/.test(o.id)?'h':/^[RL]/.test(o.id)?/火|災害/.test(o.title)?'e':'t':/^[DMQE]/.test(o.id)||/停電|停水|通訊|火|爆|土石流|崩塌/.test(o.title)?'e':/^[WKS]/.test(o.id)||/特報|雨|水|颱風|風|溫|霧|停班|枯旱|空氣/.test(o.title.split('：')[0])?'w':/道路|鐵路|高鐵|交通/.test(o.title)?'t':'e';
 /* 現場小圖：離事件最近的鏡頭，每 10 秒換一張，只抓一格就斷線，不佔機關頻寬 */
 const SHOT=new Map();
-function shotOf(o){let s=SHOT.get(o.id);if(!s){const L=nearCams(o.place).filter(([,c])=>['img','snap'].includes(c.mode)).slice(0,5),n=el('button',{type:'button',className:'shot wait'});n.append(el('canvas'),el('span',{textContent:'正在找最近的鏡頭…'}));n.onclick=()=>act(o,o.place);s={n,L,i:0,at:0};SHOT.set(o.id,s)}return s.L.length?s.n:null}
-async function shotGo(s){s.run=1;const[d,c]=s.L[s.i],i=el('img',{alt:''});s.n.append(i);i.src=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now();
-  let ok=false;for(let k=0;k<45&&!ok;k++){await sleep(200);ok=i.naturalWidth>1}
-  if(ok){const k=s.n.querySelector('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;k.getContext('2d').drawImage(i,0,0);s.n.classList.remove('wait');s.n.setAttribute('aria-label','看附近畫面');s.n.querySelector('span').textContent=s.n.closest('.lead')?`最近的鏡頭：${c.name.split(/[,(（]/)[0]}，${c.ap?'約 ':''}${dist(d)}`:dist(d)+'外';s.at=Date.now();s.good=1}
-  else if(!s.good&&++s.i>=s.L.length){s.L=[];s.n.remove()}else s.at=Date.now()-8000;
-  i.src='data:,';i.remove();s.run=0}
-setInterval(()=>{if(document.hidden||cur&&innerWidth<=820)return;for(const s of SHOT.values())if(!s.run&&s.L.length&&s.n.isConnected&&s.n.getClientRects().length&&Date.now()-s.at>1e4)shotGo(s)},700);
+function shotOf(o,M=SHOT){let s=M.get(o.id);if(!s||!s.L.length&&Date.now()-s.at>3e5){const L=nearCams(o.place).filter(([,c])=>['img','snap'].includes(c.mode)).slice(0,6),n=el('button',{type:'button',className:'shot wait'});n.append(el('canvas'),el('span',{textContent:'正在找最近的鏡頭…'}));n.onclick=()=>act(o,o.place);s={n,L,i:0,at:0};M.set(o.id,s)}return s.L.length?s.n:null}
+const shotTx=s=>{if(s.c)s.n.querySelector('span').textContent=s.n.closest('.lead')?`最近的鏡頭：${s.c.name.split(/[,(（]/)[0]}，${s.c.ap?'約 ':''}${dist(s.d)}`:dist(s.d)+'外'};
+// many：同時試幾支，先有畫面的先用
+async function shotGo(s,many=1){s.run=1;const T=(s.c&&many===1?[[s.d,s.c]]:s.L.slice(s.i,s.i+many)).map(([d,c],j)=>{const i=el('img',{alt:''});s.n.append(i);i.src=c.url+(c.url.includes('?')?'&':'?')+'t='+Date.now();return{d,c,i,j}});
+  let w=null;for(let k=0;k<45&&!w;k++){await sleep(200);w=T.find(t=>t.i.naturalWidth>1)}
+  if(w){for(let k=0;k<20&&!w.i.complete&&(w.c.mode==='snap'||k<2);k++)await sleep(200); // 等照片整張載完再畫，不然會是黑的
+    const i=w.i,k=s.n.querySelector('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;k.getContext('2d').drawImage(i,0,0);s.n.classList.remove('wait');s.n.setAttribute('aria-label','看附近畫面');s.d=w.d;s.c=w.c;shotTx(s);s.at=Date.now();s.good=1}
+  else if(!s.good){s.c=null;s.at=Date.now();if((s.i+=many)>=s.L.length){s.L=[];s.n.remove()}}else s.at=Date.now()-8000;
+  for(const t of T){t.i.src='data:,';t.i.remove()}s.run=0}
+setInterval(()=>{if(document.hidden||cur&&innerWidth<=820)return;for(const s of[...SHOT.values(),...RSH.values()])if(!s.run&&s.L.length&&s.n.isConnected&&s.n.getClientRects().length&&Date.now()-s.at>1e4)shotGo(s)},700);
 function card(o,lead,pic){
   const lv=o.s>=80?'hi':o.s>=60?'mid':'',li=el('li',{className:lv+(lead?' lead':'')}),fresh=o.up&&Date.now()-o.up<18e5,[tag,wait]=TAG[o.kind].split('，'),top=el('div',{className:'ct'}),bar=el('div',{className:'ca'}),mo=el('div',{className:'mo'});
   if(fresh||(Date.now()-o.first<9e5&&nSeen&&!nSeen.has(o.id)))li.classList.add('new');
   if(lv)top.append(el('em',{className:'lv',textContent:lv==='hi'?'優先追':'留意'}));
   top.append(el('em',{textContent:tag}));if(wait)top.append(wait);top.append(el('time',{textContent:ago(o.at)}));
-  const tx=el('div',{className:'tx'}),im=pic&&shotOf(o);if(im){li.append(im);if(!lead)li.classList.add('side')}li.append(tx);tx.append(top,el('h3',{textContent:o.title}),el('p',{textContent:o.why}));if(fresh)tx.append(el('p',{className:'upd',textContent:'有新進展：'+o.log.at(-1).s}));
+  if(o.place&&!nearCams(o.place).length)top.append('附近沒有公開鏡頭');
+  const tx=el('div',{className:'tx'}),im=pic&&shotOf(o);if(im){li.append(im);if(!lead)li.classList.add('side')}li.append(tx);tx.append(top,el('h3',{textContent:seg(o.title)}),el('p',{textContent:o.why}));if(fresh)tx.append(el('p',{className:'upd',textContent:'有新進展：'+o.log.at(-1).s}));
   const sec=(t,x)=>{const d=el('div');d.append(el('h4',{textContent:t}),x);mo.append(d)};
   if(o.text)mo.append(el('p',{textContent:o.text}));
   if(o.cities?.length){const w=el('div',{className:'pl'});o.cities.slice(0,22).forEach(c=>{const p=PLACES.find(p=>p[5]===3&&norm(p[0])===norm(c)),b=el('button',{type:'button',textContent:c});b.onclick=()=>act(o,{n:p[0],c:p[1],t:'',x:p[3],y:p[4],z:3});w.append(b)});sec('看哪個縣市的畫面',w)}
@@ -158,34 +176,32 @@ function card(o,lead,pic){
   else if(o.kind==='p')bar.append(el('a',{className:'pri btn',href:o.url,target:'_blank',rel:'noopener',textContent:'打開貼文'}));
   const t=el('button',{type:'button',className:o.place?'':'only'}),set=()=>{const v=nOpen.has(o.id);mo.hidden=!v;t.textContent=v?'收起':o.cities?.length&&!o.place?'選縣市看畫面':o.kind==='h'&&!o.place?'看大家在說什麼':'更多';t.setAttribute('aria-expanded',v)};
   t.onclick=()=>{nOpen.has(o.id)?nOpen.delete(o.id):nOpen.add(o.id);set()};set();bar.append(t);li.append(bar,mo);return li}
-// 沒有重大突發時，開頭放一處現場畫面，每 10 分鐘換地方
-const CALM=['高雄市','基隆廟口','新竹市','臺北車站','合歡山'];
-function calm(){const n=CALM[Math.floor(Date.now()/6e5)%CALM.length],p=places(n)[0];if(!p)return[];const o={id:'H'+n,title:n,kind:'o',q:n,place:toSpot(p)},im=shotOf(o);if(!im)return[];
-  const li=el('li',{className:'lead'}),b=el('button',{type:'button',className:'pri',textContent:`看${n}附近畫面`}),bar=el('div',{className:'ca'});b.onclick=()=>act(o,o.place);bar.append(b);li.append(im,el('h3',{textContent:'目前沒有查到重大突發'}),el('p',{textContent:'每 1 分鐘自動再查，有事會馬上跳出來'}),bar);return[li]}
 function paint(){
-  const l=[...NEWS.values()].filter(o=>!o.low&&Date.now()-o.at<3*864e5).map(o=>({...o,s:o.score-Math.min(40,(Date.now()-o.at)/36e5*(o.kind==='o'&&/特報|警報/.test(o.title)?.3:1.5)),cat:catOf(o)})).sort((a,b)=>b.s-a.s),inn=(o,v)=>v?o.cat===v:!o.quiet,show_=l.filter(o=>inn(o,nCat)).slice(0,40),top0=$('#news').scrollTop;
-  const lead=show_.find(o=>o.place&&o.s>=45&&Date.now()-o.at<108e5&&!/返隊|完成|歸隊|排除/.test(o.st||'')),list=lead?[lead,...show_.filter(o=>o!==lead)]:show_;$('#newsN').textContent=l.filter(o=>!o.quiet).length||'';clueMap(l.filter(o=>!o.quiet));
-  $('#nPick').replaceChildren(...CATS.map(([v,t])=>{const k=l.filter(o=>inn(o,v)).length,b=el('button',{type:'button',textContent:t,disabled:!k&&nCat!==v});b.append(el('small',{textContent:k}));b.setAttribute('aria-pressed',nCat===v);b.onclick=()=>{nCat=v;paint();$('#news').scrollTop=0};return b}));
-  $('#newsL').replaceChildren(...(!lead&&!nCat&&nLast?calm():[]),...(show_.length?list.map((o,i)=>card(o,o===lead,o.place&&list.filter(x=>x.place).indexOf(o)<5)):nLast?[el('li',{className:'none',textContent:'目前沒有這類通報，網頁開著會自動再查'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
+  const l=[...NEWS.values()].filter(worth).map(o=>({...o,s:o.score-Math.min(30,Math.max(0,Date.now()-o.at)/36e5*(/^W/.test(o.id)?.3:4)),cat:catOf(o)})).sort((a,b)=>(b.s>=80)-(a.s>=80)||b.at-a.at),inn=(o,v)=>v?o.cat===v:!o.quiet,show_=l.filter(o=>inn(o,nCat)).slice(0,40),top0=$('#news').scrollTop;
+  $('#newsN').textContent=l.filter(o=>!o.quiet).length||'';clueMap(l.filter(o=>!o.quiet));
+  $('#nPick').replaceChildren(...CATS.filter(([v])=>!v||v===nCat||l.some(o=>inn(o,v))).map(([v,t])=>{const k=l.filter(o=>inn(o,v)).length,b=el('button',{type:'button',textContent:t,disabled:!k&&nCat!==v});b.append(el('small',{textContent:k}));b.setAttribute('aria-pressed',nCat===v);b.onclick=()=>{nCat=v;paint();$('#news').scrollTop=0};return b}));
+  rotSet(show_);const U=$('#newsL'),pics=show_.filter(o=>o.place).slice(0,5);for(const c of[...U.children])if(c!==leadLi)c.remove(); // 正在播的那格不動，其他重排
+  U.append(...(show_.length?show_.map(o=>card(o,false,pics.includes(o))):nLast?[el('li',{className:'none',textContent:'目前沒有重大突發。上面輪流播各地現場，有事會馬上跳出來'})]:[1,2,3].map(()=>el('li',{className:'sk'}))));
   $('#news').scrollTop=top0;tick()}
 /* 一直看得到它在跑：更新中有流動光條，平常倒數到下一次 */
 let nNext=0;const EVERY=6e4;
-function tick(){const T=TW(Date.now());$('#ckT').textContent=T.slice(11,19);$('#ckD').textContent=`${+T.slice(5,7)} 月 ${+T.slice(8,10)} 日 星期${'日一二三四五六'[new Date(Date.now()+288e5).getUTCDay()]}`;const s=Math.max(0,Math.ceil((nNext-Date.now())/1000)),b=$('#news');b.classList.toggle('busy',nBusy);
+function tick(){const T=TW(Date.now());$('#ckT').textContent=T.slice(11,19);$('#ckD').textContent=`${+T.slice(5,7)} 月 ${+T.slice(8,10)} 日 星期${'日一二三四五六'[new Date(Date.now()+288e5).getUTCDay()]}`;const s=Math.max(0,Math.ceil((nNext-Date.now())/1000)),b=$('#news');b.classList.toggle('busy',nBusy);document.body.classList.toggle('sync',nBusy);
   $('#nLive').textContent=nBusy?'正在更新…':`${s} 秒後再更新`;$('#nBar').style.transform=`scaleX(${nBusy?1:1-s*1000/EVERY})`;
   $('#newsT').textContent=(nLast?`上次更新 ${TW(nLast).slice(11,19)}`:'第一次查詢中')+(LOCAL?'':!nLast?'':!cloudAt?'，消防和防災通報暫時讀不到':Date.now()-cloudAt>54e5?`，雲端從 ${TW(cloudAt).slice(5,16).replace('T',' ')} 起沒有更新，消防案件可能不是最新`:`，消防和防災通報是雲端 ${TW(cloudAt).slice(11,16)} 查的`)}
 setInterval(tick,1000);
+let flT=0;
+/* 斷行只斷在地名後面，不把「永康區」切開 */
+const seg=t=>t.replace(/([縣市區鄉鎮路街段]|近海|附近|大學|】)(?=.)/g,'$1\u200b');
 function alertNew(){
-  const now=[...NEWS.values()].filter(o=>!o.low&&!o.quiet);if(!nSeen){nSeen=new Set(now.map(o=>o.id));return}
+  const now=[...NEWS.values()].filter(o=>worth(o)&&!o.quiet);if(!nSeen){nSeen=new Set(now.map(o=>o.id));return}
   const add=now.filter(o=>!nSeen.has(o.id)).sort((a,b)=>b.score-a.score);add.forEach(o=>nSeen.add(o.id));
   const more=now.filter(o=>o.big&&!add.includes(o)&&o.score>=60).sort((a,b)=>b.score-a.score);more.forEach(o=>delete NEWS.get(o.id).big);
   const o=add.find(o=>o.score>=60&&Date.now()-o.at<3*36e5)||more[0];if(!o)return;const upd=more.includes(o);
   const b=$('#flash');b.replaceChildren(el('em',{textContent:(upd?'有新進展，':'')+TAG[o.kind]}),el('b',{textContent:o.title+(upd?'：'+o.log.at(-1).s:'')}));
-  const g=el('button',{type:'button',textContent:o.place?'看附近畫面':'打開線索'}),x=el('button',{type:'button',textContent:'知道了'});g.onclick=()=>{b.hidden=true;o.place?act(o,o.place):newsPane(true)};x.onclick=()=>b.hidden=true;b.append(g,x);b.hidden=false;
+  const g=el('button',{type:'button',textContent:o.place?'看附近畫面':'打開線索'}),x=el('button',{type:'button',textContent:'知道了'});g.onclick=()=>{b.hidden=true;o.place?act(o,o.place):newsPane(true)};x.onclick=()=>b.hidden=true;b.append(g,x);b.hidden=false;clearTimeout(flT);flT=setTimeout(()=>b.hidden=true,15e3);
   if('Notification'in window&&Notification.permission==='granted'&&document.hidden)try{const n=new Notification(o.title,{body:o.why+'（'+TAG[o.kind]+'）',tag:o.id});n.onclick=()=>{focus();o.place?act(o,o.place):newsPane(true)}}catch{}
   if(o.sudden&&o.place&&!upd){if(LOCAL&&$('#autoRec').checked)recNear(o.place,o.title,true);
-    if(!cur&&(!wallAt||wallAt.auto)&&document.activeElement!==$('#q')){b.hidden=true;act(o,o.place);toast(o.title)}}} // 突發又沒在看別的：直接打開附近畫面
-/* 寬螢幕一打開，右欄就播最急那件附近的畫面 */
-function firstWall(){if(innerWidth<1200||cur||wallAt||$('#q').value)return;const o=[...NEWS.values()].filter(o=>o.place&&!o.low).sort((a,b)=>b.score-(Date.now()-b.at)/24e5-a.score+(Date.now()-a.at)/24e5)[0],p=o?o.place:places('臺北車站')[0];if(p)wallOpen({x:p.x,y:p.y,label:p.n,q:o?.q||p.n,auto:1})}
+    if(innerWidth<1200&&!cur&&!rec&&(!wallAt||wallAt.auto)&&document.activeElement!==$('#q')){b.hidden=true;wallOpen({x:o.place.x,y:o.place.y,label:o.place.n,q:o.q||o.place.n,auto:1,until:Date.now()+6e4});toast(o.title)}}} // 突發又沒在看別的：直接打開附近畫面，一分鐘後回到戰情室；寬螢幕由輪播直接切過去
 /* 有新版就自己換：沒在看畫面、沒在錄影、沒在打字才換 */
 const MINE=document.querySelector('script[src*="news.js?v="]')?.src.split('v=')[1];
 async function fresh(){if(FILE||!MINE)return;try{const t=await(await fetch('./',{cache:'no-cache'})).text(),v=t.match(/news\.js\?v=(\w+)/)?.[1],w=t.match(/app\.css\?v=(\w+)/)?.[1],css=document.querySelector('link[href*="app.css?v="]')?.href.split('v=')[1];
@@ -200,7 +216,7 @@ function srcList(){const o=$('#srcL');if(!$('#srcBox').open)return;const now=Dat
   const seen=(k,only)=>{const t=SRCT[k];if(t&&now-t<54e5)return[ago(t)+'查到','on'];return[t?'上次查到是 '+TW(t).slice(5,16).replace('T',' '):!LOCAL&&only?'只有電腦版查得到':'目前讀不到，會一直重試','off']};
   head('自動查');
   for(const k of['臺北市消防局','臺中市消防局','桃園市消防局','高雄市消防局','彰化縣消防局','苗栗縣消防局','南投縣消防局','嘉義市消防局','嘉義縣消防局','國道即時事件','警廣路況','臺鐵行車狀況','NCDR 防災通報'])row(k.replace('消防局','消防局 119').replace('NCDR ','各機關'),...seen(k,1));
-  row('氣象署警特報','每 3 分鐘查','on');row('地震自動測報','每 3 分鐘查','on');row('衛星雲溫','每 10 分鐘查','on');row('衛星熱點（火點）',...seen('NASA 熱點'));row('Google 搜尋趨勢',...seen('Google 搜尋趨勢'));row('PTT 突發貼文標題',...seen('PTT',1));row('中央社、自由時報標題',...seen('自由時報',1));
+  row('氣象署警特報','每 3 分鐘查','on');row('氣象署地震報告',...seen('氣象署地震報告'));row('歐洲地震中心即時推送',eqOn?'連線中，一有就推過來':'重新連線中',eqOn?'on':'off');row('Google 搜尋趨勢',...seen('Google 搜尋趨勢'));row('PTT 突發貼文標題',...seen('PTT',1));row('中央社、自由時報標題',...seen('自由時報',1));
   head('按一下就搜（平台不准程式自動抓，或要付費）');
   for(const[n,s]of[['臉書、脆、IG','規定不准自動抓'],['TikTok','規定不准自動抓'],['X','要開帳號付費'],['YouTube','要申請金鑰'],['Dcard','沒有開放自動讀取']])row(n,s+'，每條線索裡有按鈕');
   head('要自己打開看');
@@ -211,7 +227,7 @@ function srcList(){const o=$('#srcL');if(!$('#srcBox').open)return;const now=Dat
   for(const k of['新竹縣消防局 119','金門縣消防局 119'])row(k,'網站連不上');for(const k of['花蓮縣消防局 119','連江縣消防局 119'])row(k,'沒找到公開的即時案件頁');row('高鐵、捷運異常','沒找到免申請的即時來源');
   o.replaceChildren(...R)}
 $('#srcBox').ontoggle=srcList;
-async function news(){if(nBusy)return;nBusy=true;nNext=Date.now()+EVERY;tick();const jobs=[relay()];if(nTurn%3===0)jobs.push(warn(),quake());if(nTurn%10===0)jobs.push(cloud());if(nTurn===0)jobs.push(sst());nTurn++;
+async function news(){if(nBusy)return;nBusy=true;nNext=Date.now()+EVERY;tick();const jobs=[relay()];if(nTurn%3===0)jobs.push(warn());nTurn++;
   await Promise.allSettled(jobs);nLast=Date.now();nBusy=false;alertNew();paint();srcList();if(nTurn%2===0)fresh()}
 $('#bell').onclick=async()=>{if(!('Notification'in window))return toast('這個瀏覽器不能跳通知，網頁開著時會在上方提醒');const r=await Notification.requestPermission();toast(r==='granted'?'開好了，網頁開著時有新線索會通知你':'沒有開啟通知，網頁開著時會在上方提醒');if(r==='granted')$('#bell').hidden=true};
 if('Notification'in window&&Notification.permission==='granted')$('#bell').hidden=true;

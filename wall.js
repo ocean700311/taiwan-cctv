@@ -3,7 +3,7 @@
 let wallKeep=false,wallAt=null,wallT=[],wallQ=[],wAway=0;
 const PLAY=['img','snap','frame','yt','air'],FILE=location.protocol==='file:';
 const canPlay=c=>PLAY.includes(c.mode)&&!noFile(c),noFile=c=>FILE&&c.mode==='frame'&&/bote\.gov\.taipei|cctvpingtung/.test(c.url); // 這兩個機關不給離線檔案嵌入
-const wLater=(f,t)=>{wallT.push(setTimeout(f,t))};
+const wLater=(f,t)=>{if(wallT.length>900)wallT=wallT.slice(-300);wallT.push(setTimeout(f,t))};
 function wallStop(){wallT.forEach(clearTimeout);wallT=[];const g=$('#wallGrid');g.querySelectorAll('img').forEach(i=>{i.onload=i.onerror=null;i.src='data:,'});g.replaceChildren()}
 function wallClose(){wallStop();wallAt=null;$('#wall').hidden=true;document.body.classList.remove('wide')}
 function nearCams(p,max=20){
@@ -20,13 +20,13 @@ function wallDraw(){
   if(!wallQ.length){$('#wallGrid').append(el('p',{className:'none',textContent:'20 公里內沒有能直接播的公開鏡頭，請看「找鏡頭」，或用上面的按鈕找現場畫面'}));$('#wallMore').hidden=true;return}
   wallFill(innerWidth<=820?4:6)}
 function wallFill(n){for(let i=0;i<n&&wallQ.length;i++)wallTile(...wallQ.shift());$('#wallMore').hidden=!wallQ.length}
-function wallTile(d,c,before=null){
+function wallTile(d,c,before=null,G=$('#wallGrid'),Q=wallQ){
   const f=el('figure'),s=el('div',{className:'tv'}),m=el('span',{className:'wait',textContent:'連線中…'}),b=el('button',{type:'button',className:'big'});
   f.cam=c;f.className=c.mode==='yt'?'yt':'';
   b.append(el('b',{textContent:c.name}),el('span',{textContent:[c.ap&&d<1?'就在這一帶':(c.ap?'約 ':'')+dist(d),c.county+c.town,c.mode==='yt'?'直播':c.mode==='air'||(c.k===4&&c.mode==='snap')?'定時照片':'即時'].join('　')}));
-  b.onclick=()=>show(c,true);s.append(m);f.append(s,b);$('#wallGrid').insertBefore(f,before);
+  b.onclick=()=>show(c,true);s.append(m);f.append(s,b);G.insertBefore(f,before);
   const on_=()=>f.isConnected,ok=()=>m.remove();
-  const bad=()=>{if(!on_())return;const nx=wallQ.shift();if(nx){const at=f.nextSibling;f.remove();wallTile(...nx,at)}else{m.className='wait off';m.textContent='現在沒有畫面';s.append(m)}};
+  const bad=()=>{if(!on_())return;const nx=Q.shift(),P=f.parentNode;if(nx){const at=f.nextSibling;f.remove();wallTile(...nx,at,P,Q)}else{m.className='wait off';m.textContent='現在沒有畫面';s.append(m)}};
   if(c.mode==='yt'&&FILE){m.className='wait off';m.replaceChildren(el('a',{href:'https://www.youtube.com/watch?v='+c.url,target:'_blank',rel:'noopener',textContent:'到 YouTube 看直播'}));return}
   if(c.mode==='yt'||c.mode==='frame'){const i=el('iframe',{title:c.name,allow:'autoplay; fullscreen'});i.onload=ok;i.src=c.mode==='yt'?`https://www.youtube.com/embed/${c.url}?autoplay=1&mute=1&playsinline=1`:c.url;s.prepend(i);fitTc(s,i);wLater(ok,9000);return}
   if(c.mode==='air'){let k=1;const i=el('img',{alt:c.name});i.onload=ok;i.onerror=()=>{if(++k>7)bad();else i.src=airUrl(c,flat()-k*6e5)};i.src=airUrl(c,flat()-6e5);s.prepend(i);return}
@@ -45,7 +45,7 @@ function wallTile(d,c,before=null){
     wLater(tick,500)};
   link();tick()}
 function hideView(){if(!$('#view').hidden){wallKeep=true;hide();wallKeep=false}}
-$('#wallClose').onclick=()=>{wallClose()};$('#wallBig').onclick=()=>{$('#wallBig').textContent=document.body.classList.toggle('wide')?'縮回右邊':'放大看'};$('#wallMore').onclick=()=>wallFill(4);$('#wallStop').onclick=()=>stopRec();
+$('#wallBig').onclick=()=>{$('#wallBig').textContent=document.body.classList.toggle('wide')?'縮回右邊':'放大看'};$('#wallMore').onclick=()=>wallFill(4);$('#wallStop').onclick=()=>stopRec();
 // 切到別的視窗 8 秒後斷線，不佔機關頻寬；回來自動接上
 document.addEventListener('visibilitychange',()=>{if(!wallAt||!$('#view').hidden)return;
   if(document.hidden){clearTimeout(wAway);wAway=setTimeout(()=>{wallStop();wAway=-1},8000)}else if(wAway===-1){wAway=0;wallDraw()}else clearTimeout(wAway)});

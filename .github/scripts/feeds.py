@@ -20,6 +20,19 @@ def cap():
         s = e.get('summary'); s = s.get('#text', '') if isinstance(s, dict) else s or ''
         out.append(dict(id=e['id'], title=e['title'], at=ms(e['updated']), by=e['author']['name'], text=text(s)[:300], url='https://alerts.ncdr.nat.gov.tw/'))
     return out[:300]
+CAPS = {}
+def quake():
+    """中央氣象署地震報告（示警平台的地震專用清單，很小、可以勤查），震央、規模、震度從通報檔讀"""
+    b = get('https://alerts.ncdr.nat.gov.tw/RssAtomFeed.ashx?AlertType=6').decode('utf-8', 'replace'); out = []
+    if '<feed' not in b: raise ValueError('格式變了')
+    for e in re.findall(r'(?s)<entry>(.*?)</entry>', b)[:6]:
+        i = text(re.search(r'<id>(.*?)</id>', e)[1]); u = re.search(r'href="(https://alerts\.ncdr\.nat\.gov\.tw/[^"]+\.cap)"', e)
+        if i not in CAPS and u:
+            c = get(u[1]).decode('utf-8', 'replace'); v = dict(re.findall(r'<valueName>([^<]*)</valueName>\s*<value>([^<]*)</value>', c)); y, x = map(float, v['EventLatLon'].split()[0].split(','))
+            top = re.search(r'最大震度(\S+?)(\d)([級弱強])', c)
+            CAPS[i] = dict(id=i, at=ms(v['EventOriginTime']), pub=ms(re.search(r'<sent>(.*?)</sent>', c)[1]), x=x, y=y, m=float(re.search(r'[\d.]+', v['EventMagnitudeDescription'])[0]), deep=v.get('EventDepth', ''), where=v.get('EventLocationName', ''), top=top[1] if top else '', lv=int(top[2]) if top else 0, lvt=(top[2] + (' 級' if top[3] == '級' else top[3])) if top else '')
+        if i in CAPS: out.append(CAPS[i])
+    return out
 def fire():
     B = 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_SouthEast_Asia_'
     def rows(k): return [r for r in csv.DictReader(io.StringIO(get(B + k + '.csv', 40).decode())) if 21.8 < float(r['latitude']) < 25.4 and 119.9 < float(r['longitude']) < 122.1]
@@ -151,7 +164,7 @@ def trends():
         g = lambda k: text((re.search(rf'(?s)<{k}>(.*?)</{k}>', e) or [0, ''])[1])
         out.append(dict(id=g('title'), title=g('title'), n=int(re.sub(r'\D', '', g('ht:approx_traffic')) or 0), at=ms(g('pubDate'))))
     return out
-JOBS = [('NCDR 防災通報', 'cap', cap), ('國道即時事件', 'road', freeway), ('警廣路況', 'road', police), ('臺鐵行車狀況', 'rail', rail), ('臺北市消防局', 'fd', taipei), ('Google 搜尋趨勢', 'hot', trends), ('NASA 熱點', 'fire', fire)] + [(c + '消防局', 'fd', lambda c=c, u=u: fd(c, u)) for c, u in FD]
+JOBS = [('NCDR 防災通報', 'cap', cap), ('氣象署地震報告', 'quake', quake), ('國道即時事件', 'road', freeway), ('警廣路況', 'road', police), ('臺鐵行車狀況', 'rail', rail), ('臺北市消防局', 'fd', taipei), ('Google 搜尋趨勢', 'hot', trends), ('NASA 熱點', 'fire', fire)] + [(c + '消防局', 'fd', lambda c=c, u=u: fd(c, u)) for c, u in FD]
 
 def track(a, b, now):
     """同一件案子反覆追：出動隊數增加、狀態改變就記一筆"""
@@ -187,7 +200,7 @@ def cloud(prev, dst):
             for i in d.values():
                 if i['by'] == 'f' and i['id'] not in live: i['st'] = '已排除'
         return sorted(d.values(), key=lambda i: -i['at'])[:cap_]
-    out = dict(at=now, src=src, cap=keep('cap', 300), fd=keep('fd', 300), road=keep('road', 300), rail=got.get('rail', old.get('rail', []) if now - src['臺鐵行車狀況'] < 36e5 else []), hot=keep('hot', 60), fire=got.get('fire', old.get('fire', [])), news=[])
+    out = dict(at=now, src=src, cap=keep('cap', 300), quake=keep('quake', 20), fd=keep('fd', 300), road=keep('road', 300), rail=got.get('rail', old.get('rail', []) if now - src['臺鐵行車狀況'] < 36e5 else []), hot=keep('hot', 60), fire=got.get('fire', old.get('fire', [])), news=[])
     json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('通報', len(out['cap']), '消防案件', len(out['fd']), '路況', len(out['road']), '熱點', len(out['fire']), os.path.getsize(dst), 'bytes')
 if __name__ == '__main__': cloud(sys.argv[1], sys.argv[2])
