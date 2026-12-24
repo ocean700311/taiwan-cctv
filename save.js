@@ -6,16 +6,16 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
 let rec=null,busy=false;
 const clean=()=>cur&&cur.open&&['img','snap'].includes(cur.mode);
 function saveBar(c){
-  const ok=['img','snap','frame','air'].includes(c.mode),way=ok&&(clean()||canTab);
+  const ok=['img','snap','frame','air','sat'].includes(c.mode),way=ok&&(clean()||canTab);
   $('#save').hidden=!way;let t='';
   if(!ok)t=c.mode.startsWith('yt')?'YouTube 直播不提供下載，需要檔案請向這個頻道索取':c.mode==='link'?'這支只能在官方網站看，這裡沒辦法下載':'';
-  else if(!way)t=c.mode==='snap'||c.mode==='air'?'這個機關不讓網頁直接存檔，請開啟原圖後長按儲存':PHONE?'這個機關不讓手機網頁直接存檔，請用手機內建的螢幕截圖或螢幕錄影，或改用電腦下載':'這個瀏覽器不能存這支畫面，請改用 Chrome 或 Edge';
+  else if(!way)t=c.mode==='snap'||c.mode==='air'||c.mode==='sat'?'這個機關不讓網頁直接存檔，請開啟原圖後長按儲存':PHONE?'這個機關不讓手機網頁直接存檔，請用手機內建的螢幕截圖或螢幕錄影，或改用電腦下載':'這個瀏覽器不能存這支畫面，請改用 Chrome 或 Edge';
   else t='要在新聞播出，請先取得提供單位同意';
   $('#saveNote').textContent=t;$('#saveNote').hidden=!t;
-  const o=$('#saveRaw');o.hidden=way||!['snap','air'].includes(c.mode);o.href=c.mode==='air'?c.pic||c.off:c.url;
+  const o=$('#saveRaw');o.hidden=way||!['snap','air','sat'].includes(c.mode);o.href=c.mode!=='snap'?c.pic||c.off:c.url;
 }
 const two=n=>String(n).padStart(2,'0');
-function fname(c,ext){const d=new Date();return`${c.county}_${c.name}_${d.getFullYear()}${two(d.getMonth()+1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${ext}`.replace(/[\\/:*?"<>|\s]+/g,'_')}
+function fname(c,ext){const d=new Date();return`${c.county?c.county+'_':''}${c.name}_${d.getFullYear()}${two(d.getMonth()+1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${ext}`.replace(/[\\/:*?"<>|\s]+/g,'_')}
 async function give(blob,name){
   const f=new File([blob],name,{type:blob.type.split(';')[0]});
   if(IOS&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return toast('完成')}catch(e){if(e.name==='AbortError')return toast('已取消存檔')}
@@ -31,12 +31,14 @@ async function source(){
     return{w:p.naturalWidth,h:p.naturalHeight,draw:g=>{const i=pic();if(i)g.drawImage(i,0,0,g.canvas.width,g.canvas.height)},end(){}};
   }
   if($('#screen .msg'))throw new Error('畫面還沒出來，等看到畫面再按一次');
+  const i=scr.querySelector('img');return grab(scr,i&&i.naturalWidth>1?i.naturalWidth/i.naturalHeight:16/9,'cap')}
+// 擷取這個分頁，只留下指定的那一塊
+async function grab(scr,ar,cls){
   let st;
   try{st=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser',frameRate:15},audio:false,preferCurrentTab:true,selfBrowserSurface:'include'})}
   catch{throw new Error('沒有按下允許，所以沒有存檔')}
-  const i=scr.querySelector('img');scr.style.setProperty('--ar',i&&i.naturalWidth>1?i.naturalWidth/i.naturalHeight:16/9);
-  document.body.classList.add('cap');
-  const end=()=>{st.getTracks().forEach(t=>t.stop());document.body.classList.remove('cap')};
+  scr.style.setProperty('--ar',ar);document.body.classList.add(cls);
+  const end=()=>{st.getTracks().forEach(t=>t.stop());document.body.classList.remove(cls)};
   try{
     const[tr]=st.getVideoTracks();
     try{await tr.cropTo(await CropTarget.fromElement(scr))}catch{throw new Error('請選「這個分頁」再按允許')}
@@ -58,18 +60,39 @@ async function record(){
   if(busy||!cur)return;busy=true;const c=cur;let s;
   try{
     s=await source();if(cur!==c){s.end();busy=false;return}
+    if(c===SAT&&!await satLoop())throw new Error('這段時間的雲圖不夠，換一個時間試試');
+    roll(s,fname(c,''),c===SAT?1e9:600);if(c===SAT)setTimeout(stopRec,18*350+1700);
+  }catch(e){s?.end();toast(e.message)}
+  busy=false;
+}
+// 真正開始錄：name 是檔名（不含副檔名），max 是最長秒數
+function roll(s,name,max,note='錄影中'){
     const k=board(s),g=k.getContext('2d');s.draw(g);
     const type=['video/mp4;codecs=avc1.640028','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     const m=new MediaRecorder(k.captureStream(15),{mimeType:type,videoBitsPerSecond:8e6}),parts=[],t0=Date.now();
     m.ondataavailable=e=>e.data.size&&parts.push(e.data);
-    const say=()=>{const n=Math.floor((Date.now()-t0)/1000),t=`${two(Math.floor(n/60))}:${two(n%60)}`;$('#rec').textContent='停止並下載 '+t;$('#capTime').textContent='錄影中 '+t;if(n>=600)stopRec()};
+    const say=()=>{const n=Math.floor((Date.now()-t0)/1000),t=`${two(Math.floor(n/60))}:${two(n%60)}`;$('#rec').textContent='停止並下載 '+t;$('#capTime').textContent=$('#wallTime').textContent=note+' '+t;if(n>=max)stopRec()};
     const a=setInterval(()=>s.draw(g),66),b=setInterval(say,500);
     m.onstop=()=>{clearInterval(a);clearInterval(b);s.end();document.body.classList.remove('recing');rec=null;$('#rec').textContent='錄影下載';$('#rec').classList.remove('on');$('#shot').disabled=false;
-      const blob=new Blob(parts,{type:m.mimeType});blob.size?give(blob,fname(c,m.mimeType.includes('mp4')?'mp4':'webm')):toast('沒有錄到畫面，請再試一次')};
+      const blob=new Blob(parts,{type:m.mimeType});blob.size?give(blob,name+(m.mimeType.includes('mp4')?'mp4':'webm')):toast('沒有錄到畫面，請再試一次')};
     if(s.track)s.track.onended=stopRec;
     m.start(1000);rec=m;$('#rec').classList.add('on');$('#shot').disabled=true;document.body.classList.add('recing');say();
-  }catch(e){s?.end();toast(e.message)}
-  busy=false;
 }
+/* 附近畫面一次存下來：電腦錄成一段並排影片；手機把能存的存成照片 */
+let shots=null;
+async function wallSave(){
+  const b=$('#wallRec'),n0=wallAt.label;if(rec||busy)return;
+  if(canTab){busy=true;let s;try{$('#wall').scrollTop=0;s=await grab($('#wallGrid'),1.5,'wcap');roll(s,fname({county:'附近畫面',name:n0},''),60,'正在錄下附近畫面')}catch(e){s?.end();toast(e.message)}busy=false;return}
+  if(shots){const f=shots;shots=null;b.textContent='下載照片';
+    if(navigator.canShare?.({files:f}))try{await navigator.share({files:f});return toast('完成')}catch(e){if(e.name==='AbortError')return toast('已取消存檔')}
+    for(const x of f){await give(x,x.name);await sleep(500)}return}
+  busy=true;b.classList.add('busy');b.textContent='存檔中…';
+  // 直接拿牆上正在播的那一格，不另外連線
+  const L=(await Promise.all([...document.querySelectorAll('#wallGrid figure')].filter(f=>['img','snap'].includes(f.cam.mode)&&OPEN.test(f.cam.url)).map(f=>new Promise(r=>{try{
+    const i=f.querySelector('.tv canvas,.tv img'),W=i.naturalWidth||i.width,H=i.naturalHeight||i.height;if(f.querySelector('.wait')||W<9)return r(null);
+    const k=el('canvas',{width:W,height:H});k.getContext('2d').drawImage(i,0,0);k.toBlob(x=>r(x&&new File([x],fname(f.cam,'jpg'),{type:'image/jpeg'})),'image/jpeg',.95)}catch{r(null)}})))).filter(Boolean);
+  busy=false;b.classList.remove('busy');b.textContent='下載照片';
+  if(!L.length)return toast('附近這幾支不讓手機直接存，請用手機的螢幕錄影');
+  shots=L;b.textContent=`存這 ${L.length} 張`;toast('照片準備好了，再按一次就存')}
 function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
 for(const[id,f]of[['shot',photo],['rec',record],['capStop',stopRec]])document.getElementById(id).onclick=f;

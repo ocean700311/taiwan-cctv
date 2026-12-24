@@ -36,26 +36,31 @@ function hint(){
   if(s){const d=hits[0]&&hits[0].d;h.append(el('p',{textContent:d>10?`「${me.label}」附近沒有公開鏡頭，最近的在 ${dist(d)} 外`:`離「${me.label}」最近的鏡頭`}))}
   else{const b=el('button',{type:'button',className:'go',textContent:`找離「${opts[0].n}」最近的鏡頭`});b.onclick=()=>spot(opts[0]);h.append(b)}
   const d=el('div');opts.filter(o=>!s||where_(o)!==me.full).slice(s?0:1).forEach(o=>{const b=el('button',{type:'button',textContent:where_(o)});b.onclick=()=>spot(o);d.append(b)});
-  if(s){const x=el('button',{type:'button',textContent:'結束'});x.onclick=()=>{$('#q').value='';opts=[];clearSpot();run();map.setView(...HOME)};d.prepend(x)}
+  if(s){const x=el('button',{type:'button',textContent:'結束'});x.onclick=()=>{$('#q').value='';opts=[];wallClose();clearSpot();run();map.setView(...HOME)};d.prepend(x)}
   if(d.children.length)h.append(d)}
 function clearSpot(){if(me&&me.label){me=null;meM?.remove()}hint()}
-function spot(p){
+function spot(p,open=true){
   $('#near').setAttribute('aria-pressed','false');$('#county').value='';pick=null;meM?.remove();
   me={x:p.x,y:p.y,label:p.n,full:where_(p)};
   meM=L.circleMarker([p.y,p.x],{radius:11,color:'#c22a20',weight:4,fillColor:'#ffd166',fillOpacity:1}).bindTooltip(p.n,{permanent:true,direction:'top',offset:[0,-10]}).addTo(map);
-  run(true);hint();if(innerWidth<=820)tab('list')}
+  run(true);hint();if(innerWidth<=820)tab('list');if(open)wallOpen({...me,q:$('#q').value.trim()||p.n});else wallClose()}
 function typed(enter){
   const q=$('#q').value.trim();if(me&&me.label){me=null;meM?.remove()}
   opts=places(q);const top=opts[0];
   const direct=C.some(c=>q.split(/\s+/).map(norm).every(w=>c.s.includes(w)));
-  if(q&&top&&(enter&&!(/\d/.test(q)&&direct)||!direct))return spot(top); // 一句話或按 Enter：直接找最近
-  hint();run(!!q)}
+  if(q&&top&&(enter&&!(/\d/.test(q)&&direct)||!direct))return spot(top,!!enter); // 一句話或按搜尋：直接找最近
+  hint();run(!!q);if(!enter||!q)return;
+  const h=hits.find(c=>c.x);if(h)return wallOpen({x:h.x,y:h.y,label:q,q});
+  toast(SKY.test(q)?'幫你打開衛星雲圖':'認不出地點，換成鄉鎮、路名或景點再試一次');if(SKY.test(q))show(SAT)}
+const SKY=/衛星|雲圖|颱風|鋒面|寒流|豪雨|雷雨/;
+$('#go').onsubmit=e=>{e.preventDefault();clearTimeout(tq);typed(true);$('#q').blur()};
+['陽明山','臺北車站','高雄市','合歡山','颱風雲圖'].forEach(t=>{const b=el('button',{type:'button',textContent:t});b.onclick=()=>{$('#q').value=t;typed(true)};$('#tips').append(b)});
 map.on('contextmenu',e=>{opts=[];spot({n:'地圖上選的點',label:1,x:e.latlng.lng,y:e.latlng.lat,z:3,c:'',t:''})});
 
 /* 右邊：依單位、依地區 */
 let tree='by';
 function choose(p){pick=p;if(p&&me&&me.label)clearSpot();run(!!p);if(p&&innerWidth<=820)unit(false)}
-function unit(open){$('#unit').hidden=!open;$('#unitBtn').hidden=open;$('#unitBtn').setAttribute('aria-expanded',open);if(open)grow()}
+function unit(open){if(open)$('#news').hidden=true,$('#newsBtn').hidden=false;$('#unit').hidden=!open;$('#unitBtn').hidden=open;$('#unitBtn').setAttribute('aria-expanded',open);if(open)grow()}
 const tally=(l,f)=>{const m=new Map();for(const c of l){const k=f(c);if(k)m.set(k,(m.get(k)||0)+1)}return m};
 const row=(t,n,f)=>{const b=el('button',{type:'button',textContent:t});b.append(el('small',{textContent:n.toLocaleString()+' 支'}));b.onclick=f;return b};
 const fold=(t,n,fill)=>{const d=el('details'),s=el('summary',{textContent:t});s.append(el('small',{textContent:n.toLocaleString()+' 支'}));d.append(s);d.ontoggle=()=>{if(d.open&&d.children.length===1)d.append(...fill())};return d};
@@ -80,4 +85,6 @@ function air(c){
   $('#bt').min=TW(Date.now()-364*864e5).slice(0,16);$('#bt').max=TW(Date.now()).slice(0,16);go()}
 $('#back').onclick=e=>{const m=e.target.dataset.m;if(!m||!cur)return;cur.at=m==='now'?null:Math.min((cur.t||flat())+m*6e4,flat());play(cur)};
 $('#bt').onchange=e=>{if(!e.target.value||!cur)return;cur.at=Math.floor(Date.parse(e.target.value+':00+08:00')/6e5)*6e5;play(cur)};
-const begin=()=>{if(innerWidth>=1250)unit(true)};
+let LOCAL=false; // 電腦版監視台才有代抓新聞和直接錄影
+const begin=async()=>{if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))try{const r=await fetch('/api/hi');LOCAL=r.ok&&(await r.json()).app==='cctv'}catch{}
+  $('#autoBox').hidden=!LOCAL;if(innerWidth>=1250&&$('#wall').hidden&&$('#view').hidden)newsPane(true);else paint();news();setInterval(news,LOCAL?6e4:18e4);recState()};

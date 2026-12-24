@@ -1,7 +1,7 @@
 'use strict';
 // 安裝成 App：能直接跳安裝視窗就跳，不能的給對應裝置的步驟
 let ask=null;const UA=navigator.userAgent,solo=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-if(solo())$('#install').hidden=true;
+if(solo()||FILE)$('#install').hidden=true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
 addEventListener('appinstalled',()=>{$('#install').hidden=true;ask=null;toast('已安裝，之後從桌面或主畫面打開')});
 function steps(){
@@ -18,4 +18,6 @@ $('#install').onclick=async()=>{
   const[t,l]=steps();$('#howT').textContent=t;$('#howL').replaceChildren(...l.map(x=>el('li',{textContent:x})));$('#how').showModal();
 };
 $('#howClose').onclick=()=>$('#how').close();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!FILE&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+if(FILE)$('#getFile').hidden=true;
