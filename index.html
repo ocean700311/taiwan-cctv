@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>全台監視器｜公開即時影像</title>
+<meta name="description" content="把全台灣政府公開的即時影像放在同一張地圖：國道、省道、市區路口、觀光景點。">
+<meta name="theme-color" content="#10231f">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/MarkerCluster.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="vmap">
+<aside id="side">
+  <header>
+    <h1>全台監視器</h1>
+    <p id="sum">讀取鏡頭清單…</p>
+  </header>
+  <div id="find">
+    <label class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="q" type="search" placeholder="找路名、景點、鄉鎮" aria-label="搜尋鏡頭" autocomplete="off"></label>
+    <div class="row">
+      <select id="county" aria-label="選縣市"><option value="">全部縣市</option></select>
+      <button id="near" type="button" aria-pressed="false">我附近</button>
+      <button id="fav" type="button" aria-pressed="false">收藏</button>
+    </div>
+    <div id="kinds" role="group" aria-label="選類別"></div>
+  </div>
+  <p id="count" aria-live="polite"></p>
+  <ul id="list"></ul>
+  <footer><button id="aboutBtn" type="button">資料來源與使用說明</button></footer>
+</aside>
+<main id="map" aria-label="鏡頭地圖"></main>
+<nav id="tabs"><button type="button" data-v="map" class="on">地圖</button><button type="button" data-v="list">清單</button></nav>
+
+<section id="view" hidden aria-label="即時影像">
+  <div class="bar"><span id="vkind"></span><span id="vlive" hidden></span><button id="vfav" type="button">收藏</button><button id="vshare" type="button">複製連結</button><button id="vclose" type="button">關閉</button></div>
+  <div id="screen"></div>
+  <h2 id="vname"></h2>
+  <dl id="info"></dl>
+  <a id="voff" target="_blank" rel="noopener"></a>
+  <h3 id="nh">附近的鏡頭</h3>
+  <ul id="nearby"></ul>
+</section>
+
+<dialog id="about">
+  <h2>資料來源與使用說明</h2>
+  <p>這裡只收對外公開的即時影像。畫面由你的手機或電腦直接連到各機關主機或 YouTube，本站不錄影、不存檔。</p>
+  <ul>
+    <li>國道：交通部高速公路局</li>
+    <li>省道：交通部公路局</li>
+    <li>市區路口：17 個縣市政府（交通部 TDX 平臺）、臺北市捷運工程局</li>
+    <li>觀光景點：交通部觀光署、各風景區與國家公園管理處、林業保育署、縣市觀光單位、機場與學校的官方頻道</li>
+    <li>河川防災：水利署、農村水保署、中央氣象署、國家海洋研究院、臺南市水利局、嘉義市政府</li>
+    <li>民間直播：個人、商家、宮廟在 YouTube 公開的直播</li>
+    <li>地圖與行政區界：內政部國土測繪中心</li>
+  </ul>
+  <p><b>要用在新聞播出：</b>請先向畫面資訊裡的提供單位或頻道取得同意，並註明來源。臺北市的路口影像另有加值利用申請規定。</p>
+  <p><b>還沒收進來、要到官方網站看：</b></p>
+  <ul>
+    <li><a href="https://iriver.wra.gov.tw/Monitor/Window" target="_blank" rel="noopener">水利署河川監控影像</a></li>
+    <li><a href="https://airtw.moenv.gov.tw/" target="_blank" rel="noopener">環境部空氣品質監測網</a></li>
+  </ul>
+  <p>花蓮、苗栗、嘉義縣、澎湖、連江的縣府路口影像沒有開放資料可用，這幾個縣市看得到的是國道、省道、景點、防災和民間直播。</p>
+  <p id="date"></p>
+  <button type="button" id="aboutClose">知道了</button>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="lib/leaflet.js"></script>
+<script src="lib/leaflet.markercluster.js"></script>
+<script src="cams.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
