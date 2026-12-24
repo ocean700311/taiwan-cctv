@@ -78,7 +78,6 @@ dialog>button{background:var(--ink);color:#fff;width:100%}
 ol{padding-left:1.4em;margin:8px 0 20px}ol li{margin:8px 0}
 #capBar{display:none}
 body.cap #screen{max-height:none;margin:0}
-@media(min-width:821px){#flash{left:calc(var(--sw,380px) + 20px);transform:none;width:min(480px,calc(100vw - var(--sw,380px) - 40px))}}
 #wallCap{display:none}body.wcap{background:#0b1412}body.wcap::before{content:"";position:fixed;inset:0;background:#0b1412;z-index:1500}
 body.wcap #wall{inset:0;border-radius:0;z-index:1600;padding:0;overflow:hidden;animation:none;background:#0b1412;height:auto;max-height:none}
 body.wcap #wall>:not(#wallGrid):not(#wallCap){display:none}
@@ -179,3 +178,4 @@ body.cap:not(.recing) #capStop{display:none}
  #view{inset:auto 0 0 0;width:100%;max-height:92dvh;border-radius:18px 18px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){#view{animation:none}.pin.on{animation:none}#toast{transition:none}}
+@media(min-width:821px){#flash{left:calc(var(--sw,380px) + 20px);transform:none;width:min(520px,calc(100vw - var(--sw,380px) - 450px));min-width:300px}#flash b{flex-basis:100%}}
