@@ -45,7 +45,7 @@ const grabJ=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?
 async function relay(){
   const L=await Promise.all([LOCAL?grabJ('/api/news'):null,!LOCAL||nTurn===0?grabJ(CLOUD+'?t='+Math.floor(Date.now()/12e4)):null]);if(L[1])cloudAt=L[1].at;
   const d={cap:[],news:[],fire:[],fd:[]};for(const x of[L[1],L[0]])if(x)for(const k in d)d[k].push(...x[k]||[]);
-  for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&(!p.t||norm(a.addr).includes(norm(p.t))))||whereIs(a.addr),no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊/.test(a.st),now=Date.now()-a.at<36e5;
+  for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&p.t&&norm(a.addr).includes(norm(p.t)))||r.find(p=>p.z===1&&p.c===a.city)||r.find(p=>p.z===3&&norm(p.n)===norm(a.city))||null,no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊/.test(a.st),now=Date.now()-a.at<36e5;
     put({id:'D'+a.id,kind:'d',score:(no?15:a.kind==='火災'?70:74)+(a.n>=20?22:a.n>=10?16:a.n>=5?10:a.n>=3?4:-12)-(/雜草|廢棄物/.test(a.sub)?15:0)-(end?10:0),low:no,title:`${a.addr}${a.kind}${a.sub?`（${a.sub}）`:''}`,at:a.at,src:a.city+'政府消防局',url:a.url,
       why:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,place:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:a.addr.slice(3)+a.kind})}
   for(const a of (d.cap||[]).sort((a,b)=>a.at-b.at)){if(/氣象署/.test(a.by)&&!/地震|海嘯/.test(a.title))continue; // 警特報已直接讀氣象署

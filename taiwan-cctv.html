@@ -952,7 +952,7 @@ body.cap:not(.recing) #capStop{display:none}
   <p><b>下載：</b>有「下載照片」「錄影下載」的鏡頭都能存檔。電腦第一次按會問要不要分享這個分頁，按允許就好，存下來只有鏡頭畫面。錄影一次最長 10 分鐘，沒有聲音。YouTube 和只能在官方網站看的鏡頭不提供下載。</p>
   <p><b>突發事件怎麼找：</b>在搜尋欄打一句話，例如「陽明山大爆炸」，會認出地點，由近到遠列出鏡頭。認錯地點時，按搜尋欄下方的其他地點就能換。也可以在地圖上按右鍵（手機長按），找離那個點最近的鏡頭。</p>
   <p><b>附近畫面：</b>按「搜尋」會把最近的幾支同時播出來，沒畫面的自動換下一支。電腦按「全部下載」會錄成一段並排影片，最長 1 分鐘；手機只能存部分鏡頭的照片。</p>
-  <p><b>新聞線索：</b>雲端大約每 10 分鐘查一次高雄、臺中、桃園、苗栗、南投消防局的 119 案件、各機關防災通報和衛星熱點，保留 24 小時，電腦關著也會查。基隆、臺東消防局的網站恢復正常後會自動加入。臺南市不允許自動讀取、新北市要真人驗證，請自己按連結看。119 案件是剛受理的內容，可能是誤報；救護案件不收，地點只到路名。網頁開著時還會檢查中央氣象署警特報、地震和衛星雲溫。標「待查證」的是電腦自動整理或衛星判讀，還沒有人確認，播出前一定要向消防、警察或主管機關查證。地震取自美國地質調查所的自動測報，正式數字以中央氣象署為準。</p>
+  <p><b>新聞線索：</b>雲端大約每 10 分鐘查一次臺中、南投消防局的 119 案件、各機關防災通報和衛星熱點，保留 24 小時，電腦關著也會查。高雄、桃園、苗栗消防局不讓國外主機連線，只有電腦版查得到。基隆、臺東消防局的網站憑證過期，恢復正常後電腦版會自動加入。臺南市不允許自動讀取、新北市要真人驗證，請自己按連結看。119 案件是剛受理的內容，可能是誤報；救護案件不收，地點只到路名。網頁開著時還會檢查中央氣象署警特報、地震和衛星雲溫。標「待查證」的是電腦自動整理或衛星判讀，還沒有人確認，播出前一定要向消防、警察或主管機關查證。地震取自美國地質調查所的自動測報，正式數字以中央氣象署為準。</p>
   <p><b>社群按鈕：</b>用同一組關鍵字打開各平台，用你自己的帳號看。網友的畫面要先取得原作者同意才能播出。</p>
   <p><b>衛星怎麼看異常：</b>同一個地方的雲頂 1 小時內降溫 16 度以上、而且低於零下 32 度，會列為「雲團快速變強」。海水溫度是 NASA 衛星資料和往年同一天平均的差距，相差 2 度以上會列出來。這兩個門檻是本站設的，不是官方標準。</p>
   <p><b>往回看：</b>環境部空品測站每 10 分鐘存一張照片，可以選日期時間看過去的畫面。其他鏡頭只有現在的畫面。</p>
@@ -1467,7 +1467,7 @@ const grabJ=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?
 async function relay(){
   const L=await Promise.all([LOCAL?grabJ('/api/news'):null,!LOCAL||nTurn===0?grabJ(CLOUD+'?t='+Math.floor(Date.now()/12e4)):null]);if(L[1])cloudAt=L[1].at;
   const d={cap:[],news:[],fire:[],fd:[]};for(const x of[L[1],L[0]])if(x)for(const k in d)d[k].push(...x[k]||[]);
-  for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&(!p.t||norm(a.addr).includes(norm(p.t))))||whereIs(a.addr),no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊/.test(a.st),now=Date.now()-a.at<36e5;
+  for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&p.t&&norm(a.addr).includes(norm(p.t)))||r.find(p=>p.z===1&&p.c===a.city)||r.find(p=>p.z===3&&norm(p.n)===norm(a.city))||null,no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊/.test(a.st),now=Date.now()-a.at<36e5;
     put({id:'D'+a.id,kind:'d',score:(no?15:a.kind==='火災'?70:74)+(a.n>=20?22:a.n>=10?16:a.n>=5?10:a.n>=3?4:-12)-(/雜草|廢棄物/.test(a.sub)?15:0)-(end?10:0),low:no,title:`${a.addr}${a.kind}${a.sub?`（${a.sub}）`:''}`,at:a.at,src:a.city+'政府消防局',url:a.url,
       why:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,place:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:a.addr.slice(3)+a.kind})}
   for(const a of (d.cap||[]).sort((a,b)=>a.at-b.at)){if(/氣象署/.test(a.by)&&!/地震|海嘯/.test(a.title))continue; // 警特報已直接讀氣象署

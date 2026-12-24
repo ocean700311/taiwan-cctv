@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 TW = D.timezone(D.timedelta(hours=8))
 
 def get(url, t=15):
-    r = subprocess.run(['curl', '-sL', '--fail', '--proto', '=http,https', '-m', str(t), '-A', 'Mozilla/5.0', url], capture_output=True)
+    r = subprocess.run(['curl', '-sL', '--fail', '--proto', '=http,https', '--connect-timeout', '8', '-m', str(t), '-A', 'Mozilla/5.0', url], capture_output=True)
     if r.returncode: raise OSError(f'curl {r.returncode}')
     return r.stdout
 def ms(s):
@@ -78,7 +78,10 @@ def cloud(prev, dst):
     def one(j):
         for k in (0, 1):
             try: return j, j[2]()
-            except Exception as e: err = e; time.sleep(3)
+            except Exception as e:
+                err = e
+                if 'curl 28' in str(e) or 'curl 60' in str(e): break  # 不給連或憑證過期，再試也一樣
+                time.sleep(3)
         print('沒查到', j[0], repr(err)[:120]); return j, None
     with ThreadPoolExecutor(9) as e:
         for (name, key, _), v in e.map(one, JOBS):
