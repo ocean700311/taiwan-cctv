@@ -172,7 +172,7 @@ function paint(){
 let nNext=0;const EVERY=6e4;
 function tick(){const T=TW(Date.now());$('#ckT').textContent=T.slice(11,19);$('#ckD').textContent=`${+T.slice(5,7)} 月 ${+T.slice(8,10)} 日 星期${'日一二三四五六'[new Date(Date.now()+288e5).getUTCDay()]}`;const s=Math.max(0,Math.ceil((nNext-Date.now())/1000)),b=$('#news');b.classList.toggle('busy',nBusy);
   $('#nLive').textContent=nBusy?'正在更新…':`${s} 秒後再更新`;$('#nBar').style.transform=`scaleX(${nBusy?1:1-s*1000/EVERY})`;
-  $('#newsT').textContent=(nLast?`上次更新 ${TW(nLast).slice(11,19)}`:'第一次查詢中')+(LOCAL?'':!nLast?'':!cloudAt?'，消防和路況通報暫時讀不到':Date.now()-cloudAt>54e5?`，雲端從 ${TW(cloudAt).slice(5,16).replace('T',' ')} 起沒有更新，消防案件可能不是最新`:`，消防和路況通報是雲端 ${TW(cloudAt).slice(11,16)} 查的`)}
+  $('#newsT').textContent=(nLast?`上次更新 ${TW(nLast).slice(11,19)}`:'第一次查詢中')+(LOCAL?'':!nLast?'':!cloudAt?'，消防和防災通報暫時讀不到':Date.now()-cloudAt>54e5?`，雲端從 ${TW(cloudAt).slice(5,16).replace('T',' ')} 起沒有更新，消防案件可能不是最新`:`，消防和防災通報是雲端 ${TW(cloudAt).slice(11,16)} 查的`)}
 setInterval(tick,1000);
 function alertNew(){
   const now=[...NEWS.values()].filter(o=>!o.low&&!o.quiet);if(!nSeen){nSeen=new Set(now.map(o=>o.id));return}
