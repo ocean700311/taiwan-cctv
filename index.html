@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
-<link rel="stylesheet" href="app.css?v=0e03c010">
+<link rel="stylesheet" href="app.css?v=5f5a55de">
 </head>
 <body class="vmap">
 <aside id="side">
@@ -24,7 +24,8 @@
   </header>
   <div id="find">
     <label class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-      <input id="q" type="search" placeholder="找路名、景點、鄉鎮" aria-label="搜尋鏡頭" autocomplete="off"></label>
+      <input id="q" type="search" placeholder="打事件或地名，如：陽明山大爆炸" aria-label="搜尋鏡頭或事件地點" autocomplete="off"></label>
+    <div id="hint" hidden></div>
     <div class="row">
       <select id="county" aria-label="選縣市"><option value="">全部縣市</option></select>
       <button id="near" type="button" aria-pressed="false">我附近</button>
@@ -37,12 +38,22 @@
   <footer><button id="aboutBtn" type="button">資料來源與使用說明</button></footer>
 </aside>
 <main id="map" aria-label="鏡頭地圖"></main>
+<button id="unitBtn" type="button" aria-expanded="false">單位／地區</button>
+<section id="unit" hidden aria-label="依單位或地區找鏡頭">
+  <div class="uh"><button id="uBy" type="button" aria-pressed="true">依單位</button><button id="uAt" type="button" aria-pressed="false">縣市到村里</button><button id="uClose" type="button">收起</button></div>
+  <div id="tree"></div>
+</section>
 <nav id="tabs"><button type="button" data-v="map" class="on">地圖</button><button type="button" data-v="list">清單</button></nav>
 
 <section id="view" hidden aria-label="即時影像">
   <div class="bar"><span id="vkind"></span><span id="vlive" hidden></span><button id="vfav" type="button">收藏</button><button id="vshare" type="button">複製連結</button><button id="vclose" type="button">關閉</button></div>
   <div id="screen"></div>
   <div id="capBar"><span id="capTime">正在擷取畫面…</span><button id="capStop" type="button">停止並下載</button></div>
+  <div id="back" hidden>
+    <p>可以往回看，每 10 分鐘一張</p>
+    <div><button type="button" data-m="-60">前 1 小時</button><button type="button" data-m="-10">前 10 分</button><button type="button" data-m="10">後 10 分</button><button type="button" data-m="now">最新</button></div>
+    <label>選日期時間 <input id="bt" type="datetime-local" step="600"></label>
+  </div>
   <div id="save"><button id="shot" type="button">下載照片</button><button id="rec" type="button">錄影下載</button></div>
   <p id="saveNote"></p>
   <a id="saveRaw" target="_blank" rel="noopener" hidden>開啟原圖</a>
@@ -61,18 +72,19 @@
     <li>省道：交通部公路局</li>
     <li>市區路口：17 個縣市政府（交通部 TDX 平臺）、臺北市捷運工程局</li>
     <li>觀光景點：交通部觀光署、各風景區與國家公園管理處、林業保育署、縣市觀光單位、機場與學校的官方頻道</li>
-    <li>河川防災：水利署、農村水保署、中央氣象署、國家海洋研究院、臺南市水利局、嘉義市政府</li>
+    <li>防災環境：水利署、農村水保署、環境部空品測站、中央氣象署、國家海洋研究院、臺南市水利局、嘉義市政府</li>
     <li>民間直播：個人、商家、宮廟在 YouTube 公開的直播</li>
-    <li>地圖與行政區界：內政部國土測繪中心</li>
+    <li>地圖、鄉鎮與村里界：內政部國土測繪中心；景點位置：交通部觀光署</li>
   </ul>
   <p><b>要用在新聞播出：</b>請先向畫面資訊裡的提供單位或頻道取得同意，並註明來源。臺北市的路口影像另有加值利用申請規定。</p>
   <p><b>下載：</b>有「下載照片」「錄影下載」的鏡頭都能存檔。電腦第一次按會問要不要分享這個分頁，按允許就好，存下來只有鏡頭畫面。錄影一次最長 10 分鐘，沒有聲音。YouTube 和只能在官方網站看的鏡頭不提供下載。</p>
+  <p><b>突發事件怎麼找：</b>在搜尋欄打一句話，例如「陽明山大爆炸」，會認出地點，由近到遠列出鏡頭。認錯地點時，按搜尋欄下方的其他地點就能換。也可以在地圖上按右鍵（手機長按），找離那個點最近的鏡頭。</p>
+  <p><b>往回看：</b>環境部空品測站每 10 分鐘存一張照片，可以選日期時間看過去的畫面。其他鏡頭只有現在的畫面。</p>
   <p><b>還沒收進來、要到官方網站看：</b></p>
   <ul>
-    <li><a href="https://iriver.wra.gov.tw/Monitor/Window" target="_blank" rel="noopener">水利署河川監控影像</a></li>
-    <li><a href="https://airtw.moenv.gov.tw/" target="_blank" rel="noopener">環境部空氣品質監測網</a></li>
+    <li><a href="https://iriver.wra.gov.tw/Monitor/Window" target="_blank" rel="noopener">水利署河川監控影像（這裡收了開放資料裡的 202 支）</a></li>
   </ul>
-  <p>花蓮、苗栗、嘉義縣、澎湖、連江的縣府路口影像沒有開放資料可用，這幾個縣市看得到的是國道、省道、景點、防災和民間直播。</p>
+  <p>花蓮、苗栗、嘉義縣、澎湖、連江查不到縣府公開的路口影像，這幾個縣市看得到的是國道、省道、景點、防災和民間直播。警察局、社區和店家自己的監視器沒有對外公開，不會放進來。</p>
   <p id="date"></p>
   <button type="button" id="aboutClose">知道了</button>
 </dialog>
@@ -84,9 +96,12 @@
 <div id="toast" role="status"></div>
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet.markercluster.js"></script>
-<script src="cams.js?v=1a0cb24a"></script>
-<script src="save.js?v=34b9e079"></script>
-<script src="app.js?v=7a3133e9"></script>
+<script src="cams.js?v=42ef7cf2"></script>
+<script src="places.js?v=fb158be8"></script>
+<script src="save.js?v=71740ccd"></script>
+<script src="app.js?v=5269d95e"></script>
+<script src="find.js?v=1f7dd934"></script>
+<script src="go.js?v=4acb43af"></script>
 <script src="install.js?v=a5e0341b"></script>
 </body>
 </html>

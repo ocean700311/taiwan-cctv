@@ -1,9 +1,9 @@
 'use strict';
 // 欄位順序同 build.py：編號,類別,名稱,縣市,鄉鎮,經度,緯度,播法,網址,單位,路名,里程,方向,官方頁
-const KIND=['國道','省道','市區路口','觀光景點','河川防災','民間直播'], COLOR=[0,1,2,3,4,5].map(k=>`var(--k${k})`), ALL=()=>new Set(KIND.keys());
-const C=CAMS.map((a,i)=>({i,id:a[0],k:a[1],name:a[2],county:a[3],town:a[4],x:a[5],y:a[6],mode:a[7],url:a[8],by:a[9],road:a[10],mile:a[11],dir:a[12],off:a[13]}));
+const KIND=['國道','省道','市區路口','觀光景點','防災環境','民間直播'], COLOR=[0,1,2,3,4,5].map(k=>`var(--k${k})`), ALL=()=>new Set(KIND.keys());
+const C=CAMS.map((a,i)=>({i,id:a[0],k:a[1],name:a[2],county:a[3],town:a[4],x:a[5],y:a[6],mode:a[7],url:a[8],by:a[9],road:a[10],mile:a[11],dir:a[12],off:a[13],vill:a[14]||'',ap:a[15]||0}));
 const norm=s=>s.toLowerCase().replace(/台/g,'臺').replace(/\s+/g,'');
-C.forEach(c=>{c.s=norm([c.name,c.county,c.town,c.road,c.mile,c.by,c.id].join('|'));c.key=c.k+'~'+c.id});
+C.forEach(c=>{c.s=norm([c.name,c.county,c.town,c.vill,c.road,c.mile,c.by,c.id].join('|'));c.key=c.k+'~'+c.id});
 const $=s=>document.querySelector(s), el=(t,p={})=>Object.assign(document.createElement(t),p);
 const store={get(){try{return new Set(JSON.parse(localStorage.getItem('fav')||'[]'))}catch{return new Set()}},set(v){try{localStorage.setItem('fav',JSON.stringify([...v]))}catch{}}};
 let favs=store.get(), on=ALL(), onlyFav=false, me=null, hits=[], shown=0, cur=null, timers=[];
@@ -33,31 +33,35 @@ KIND.forEach((n,k)=>{
   b.onclick=()=>{if(on.size===KIND.length)on=new Set([k]);else if(on.has(k)&&on.size===1)on=ALL();else if(on.has(k))on.delete(k);else on.add(k);run()};
   $('#kinds').append(b)});
 function run(fit=false){
-  const words=$('#q').value.trim().split(/\s+/).map(norm).filter(Boolean), cty=$('#county').value;
-  const base=C.filter(c=>(!cty||c.county===cty)&&(!onlyFav||favs.has(c.key))&&words.every(w=>c.s.includes(w)));
+  const spot=me&&me.label, words=spot?[]:$('#q').value.trim().split(/\s+/).map(norm).filter(Boolean), cty=spot?'':$('#county').value;
+  const base=C.filter(c=>(!cty||c.county===cty)&&(!onlyFav||favs.has(c.key))&&words.every(w=>c.s.includes(w))&&(!pick||pick.f(c))&&(!spot||c.x));
   [...$('#kinds').children].forEach((b,k)=>{b.setAttribute('aria-pressed',on.has(k));b.lastChild.textContent=base.filter(c=>c.k===k).length.toLocaleString()});
   hits=base.filter(c=>on.has(c.k));
-  if(me){hits.forEach(c=>c.d=c.x?km(me,c):1e9);hits.sort((a,b)=>a.d-b.d)}
+  if(me){hits.forEach(c=>c.d=c.x?km(me,c):1e9);hits.sort((a,b)=>a.d-b.d);if(spot)hits=hits.filter((c,i)=>i<30||c.d<=20).slice(0,300)}
   else hits.sort((a,b)=>RANK[a.k]-RANK[b.k]||a.i-b.i);
-  $('#count').textContent=hits.length?`找到 ${hits.length.toLocaleString()} 支${me?'，由近到遠':''}`:'';
+  $('#count').textContent=hits.length?`找到 ${hits.length.toLocaleString()} 支${me?'，由近到遠':''}${pick?'｜只看：'+pick.t:''}`:'';
+  if(pick){const x=el('button',{type:'button',textContent:'取消只看'});x.onclick=()=>choose(null);$('#count').append(x)}
   $('#list').replaceChildren();$('#list').scrollTop=0;shown=0;more();
   if(!hits.length)$('#list').append(el('li',{className:'none',textContent:onlyFav?'還沒有收藏。打開一支鏡頭，按「收藏」就會放在這裡。':'找不到符合的鏡頭。換短一點的字，或把縣市改回「全部縣市」。'}));
   if(!hits.length)$('#count').textContent='找到 0 支';
   group.clearLayers();const ms=hits.filter(c=>c.m).map(c=>c.m);group.addLayers(ms);
   layout();
-  if(fit&&ms.length)map.fitBounds(L.latLngBounds(ms.map(m=>m.getLatLng())),{padding:[40,40],maxZoom:15});
+  if(spot&&fit){const n=hits.slice(0,12).map(c=>[c.y,c.x]);map.fitBounds(L.latLngBounds([[me.y,me.x],...n]),{paddingTopLeft:[50,60],paddingBottomRight:[$('#unit').hidden||innerWidth<=820?50:380,50],maxZoom:15})}
+  else if(fit&&ms.length)map.fitBounds(L.latLngBounds(ms.map(m=>m.getLatLng())),{padding:[40,40],maxZoom:15});
 }
 function item(c,d){
   const li=el('li'),b=el('button',{type:'button'});b.style.setProperty('--c',COLOR[c.k]);
-  b.append(el('b',{textContent:c.name}),el('span',{textContent:[KIND[c.k],c.county+c.town,c.mile,c.dir,d!=null&&d<1e8?dist(d):''].filter(Boolean).join('　')}));
+  b.append(el('b',{textContent:c.name}),el('span',{textContent:[d!=null&&d<1e8?(c.ap&&d<1?'就在這一帶':(c.ap?'約 ':'')+dist(d)):'',KIND[c.k],c.county+c.town+c.vill,c.mile,c.dir,c.mode==='link'||c.mode==='cert'?'要到官方網站看':''].filter(Boolean).join('　')}));
   b.onclick=()=>show(c,true);li.append(b);return li}
 function more(){const f=document.createDocumentFragment();hits.slice(shown,shown+60).forEach(c=>f.append(item(c,me?c.d:null)));shown+=60;$('#list').append(f)}
 $('#list').onscroll=e=>{const t=e.target;if(shown<hits.length&&t.scrollTop+t.clientHeight>t.scrollHeight-500)more()};
-let tq;$('#q').oninput=()=>{clearTimeout(tq);tq=setTimeout(()=>run(!!$('#q').value.trim()),250)};
+let tq;$('#q').oninput=()=>{clearTimeout(tq);tq=setTimeout(()=>typed(false),250)};
+$('#q').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(tq);typed(true);e.target.blur()}};
 $('#county').onchange=()=>{run(!!$('#county').value);if(!$('#county').value)map.setView(...HOME)};
 $('#fav').onclick=()=>{onlyFav=!onlyFav;$('#fav').setAttribute('aria-pressed',onlyFav);run(onlyFav)};
 $('#near').onclick=()=>{
   const b=$('#near'),done=()=>{b.classList.remove('busy');b.textContent='我附近'};
+  if(me&&me.label)clearSpot();
   if(me){me=null;b.setAttribute('aria-pressed','false');meM?.remove();run();return}
   if(!navigator.geolocation)return toast('這個瀏覽器沒有定位功能');
   b.classList.add('busy');b.textContent='定位中';
@@ -77,6 +81,7 @@ function play(c){
   if(c.mode==='ytlink'){const m=msg('這個頻道只開放在 YouTube 上看');m.append(el('a',{href:'https://www.youtube.com/watch?v='+c.url,target:'_blank',rel:'noopener',textContent:'到 YouTube 看'}));return}
   if(c.mode==='link'){const m=msg('這個機關只開放在自己的網站上看');m.append(el('a',{href:c.off||c.url,target:'_blank',rel:'noopener',textContent:c.off?'到官方網站找這支':'開啟官方即時影像'}));return}
   msg('正在連線…',true);
+  if(c.mode==='air')return air(c);
   if(c.mode==='img'){
     // 有些主機（國道）約 5 秒就主動斷線，瀏覽器會把圖清成黑的：
     // 每 0.4 秒把畫面留一份在底下，斷了就接回去，連續接不上才說沒畫面
@@ -117,12 +122,12 @@ function play(c){
 // 2026-12-24 實測：這些主機允許網頁直接存檔
 const OPEN=/^https:\/\/(nvr[123]\.hccg\.gov\.tw|cctv(-2)?\.klcg\.gov\.tw|ls\.ardswc\.gov\.tw|cctv4\.itc\.tbkc\.gov\.tw)[:/]/i;
 function show(c,move){
-  stopRec();c.open=OPEN.test(c.url);cur=c;saveBar(c);const v=$('#view');v.hidden=false;v.scrollTop=0;v.style.setProperty('--c',COLOR[c.k]);
+  stopRec();c.at=null;$('#back').hidden=c.mode!=='air';c.open=OPEN.test(c.url);cur=c;saveBar(c);const v=$('#view');v.hidden=false;v.scrollTop=0;v.style.setProperty('--c',COLOR[c.k]);
   $('#vkind').textContent=KIND[c.k];$('#vname').textContent=c.name;favBtn();
-  const no='未提供',rows=[['縣市',c.county+c.town||no],[c.k<3?'路名':'地點',c.k<3?c.road||no:c.name]];
+  const no='未提供',rows=[['地區',c.county+c.town+c.vill||no],[c.k<3?'路名':'地點',c.k<3?c.road||no:c.name]];
   if(c.k<3)rows.push(['里程',c.mile||no],['方向',c.dir||no]);
   if(c.k===5)rows.push(['性質','民間頻道自行公開的直播，不是政府鏡頭']);
-  rows.push(['座標',c.x?`${c.y}, ${c.x}`:no],['提供單位',c.by],['鏡頭編號',c.id]);
+  rows.push(['座標',c.x?`${c.y}, ${c.x}${['','（依景點位置推估）','（推估，鄉鎮中心）','（官方只給概略位置）'][c.ap]}`:no],['提供單位',c.by],['鏡頭編號',c.id]);
   $('#info').replaceChildren(...rows.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
   const o=$('#voff');o.href=c.off||(c.mode.startsWith('yt')?'https://www.youtube.com/watch?v='+c.url:c.url);
   o.hidden=c.mode.endsWith('link')||c.mode==='cert';o.textContent='畫面卡住？改到官方來源看';
@@ -148,6 +153,3 @@ $('#date').textContent='鏡頭清單整理日期：2026 年 12 月 24 日';
 function layout(){document.documentElement.style.setProperty('--top',innerWidth<=820&&document.body.classList.contains('vmap')?$('#side').offsetHeight+'px':'0px');map.invalidateSize()}
 const tab=v=>{document.body.className='v'+v;[...$('#tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));layout()};
 $('#tabs').onclick=e=>{if(e.target.dataset.v)tab(e.target.dataset.v)};addEventListener('resize',layout);
-run();
-function start(){let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}const c=h&&C.find(c=>c.key===h);if(c&&c!==cur)show(c,true)}
-start();addEventListener('hashchange',start);

@@ -6,13 +6,13 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
 let rec=null,busy=false;
 const clean=()=>cur&&cur.open&&['img','snap'].includes(cur.mode);
 function saveBar(c){
-  const ok=['img','snap','frame'].includes(c.mode),way=ok&&(clean()||canTab);
+  const ok=['img','snap','frame','air'].includes(c.mode),way=ok&&(clean()||canTab);
   $('#save').hidden=!way;let t='';
   if(!ok)t=c.mode.startsWith('yt')?'YouTube 直播不提供下載，需要檔案請向這個頻道索取':c.mode==='link'?'這支只能在官方網站看，這裡沒辦法下載':'';
-  else if(!way)t=c.mode==='snap'?'這個機關不讓網頁直接存檔，請開啟原圖後長按儲存':PHONE?'這個機關不讓手機網頁直接存檔，請用手機內建的螢幕截圖或螢幕錄影，或改用電腦下載':'這個瀏覽器不能存這支畫面，請改用 Chrome 或 Edge';
+  else if(!way)t=c.mode==='snap'||c.mode==='air'?'這個機關不讓網頁直接存檔，請開啟原圖後長按儲存':PHONE?'這個機關不讓手機網頁直接存檔，請用手機內建的螢幕截圖或螢幕錄影，或改用電腦下載':'這個瀏覽器不能存這支畫面，請改用 Chrome 或 Edge';
   else t='要在新聞播出，請先取得提供單位同意';
   $('#saveNote').textContent=t;$('#saveNote').hidden=!t;
-  const o=$('#saveRaw');o.hidden=way||c.mode!=='snap';o.href=c.url;
+  const o=$('#saveRaw');o.hidden=way||!['snap','air'].includes(c.mode);o.href=c.mode==='air'?c.pic||c.off:c.url;
 }
 const two=n=>String(n).padStart(2,'0');
 function fname(c,ext){const d=new Date();return`${c.county}_${c.name}_${d.getFullYear()}${two(d.getMonth()+1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${ext}`.replace(/[\\/:*?"<>|\s]+/g,'_')}
