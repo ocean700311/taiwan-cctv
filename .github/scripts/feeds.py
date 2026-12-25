@@ -1,11 +1,18 @@
 """公開來源查詢：消防局 119 即時案件、國道即時事件、警廣路況、NCDR 防災通報、NASA 衛星熱點、Google 搜尋趨勢。電腦版和雲端版共用。
 不登入、不略過憑證檢查；網站規定不給自動讀取的（例如臺南市消防局）不抓。不用 AI。
 雲端版只發布政府公開資料，不收媒體標題（媒體訂閱服務限個人非商業使用）。"""
-import json, re, sys, time, csv, io, os, html, math, random, subprocess, unicodedata, collections, email.utils, datetime as D
+import json, re, sys, time, csv, io, os, html, math, random, subprocess, unicodedata, collections, email.utils, datetime as D, threading
 from concurrent.futures import ThreadPoolExecutor
 TW = D.timezone(D.timedelta(hours=8))
 
+GAP, LAST = threading.Lock(), [0]
 def get(url, t=15, post=None):
+    if 'alerts.ncdr.nat.gov.tw' not in url: return pull(url, t, post)
+    with GAP:  # 示警平台會擋太密的查詢：一次只查一個，中間隔 4 秒
+        time.sleep(max(0, LAST[0] + 4 - time.time()))
+        try: return pull(url, t, post)
+        finally: LAST[0] = time.time()
+def pull(url, t=15, post=None):
     r = subprocess.run(['curl', '-sL', '--fail', '--proto', '=http,https', '--connect-timeout', '8', '-m', str(t), '-A', 'Mozilla/5.0', *(['--data', post] if post else []), url], capture_output=True)
     if r.returncode: raise OSError(f'curl {r.returncode}')
     return r.stdout
