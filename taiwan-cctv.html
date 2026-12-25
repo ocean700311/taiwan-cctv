@@ -1794,7 +1794,7 @@ const TOUR=['高雄市','基隆廟口','臺中車站','新竹市','花蓮市','�
 const tour=()=>tourL??=TOUR.map(n=>{const p=places(n)[0];return p&&{id:'H'+n,title:n+'現場',tour:n,kind:'o',s:0,at:0,q:n,place:toSpot(p)}}).filter(Boolean);
 function rotSet(show_){
   const now=Date.now(),at=new Set(),ev=show_.filter(o=>o.place&&!over_(o)&&o.s>=40&&now-o.at<(o.s>=60?6*36e5:54e5)).filter(o=>{const k=o.place.x.toFixed(2)+o.place.y.toFixed(2);return!at.has(k)&&at.add(k)}).slice(0,8);
-  rL=nCat||!nLast?ev:[...ev,...tour()].slice(0,Math.max(ev.length+2,6)+(ev.length<4?4:0));
+  rL=nCat||!nLast||ev.length>2?ev:[...ev,...tour()].slice(0,10); // 有 3 件以上突發就只播突發
   const nu=ev.find(o=>o.s>=60&&nSeen&&!rSeen.has(o.id)&&now-o.first<15e4);if(nu&&rNow&&rCut?.id!==nu.id&&rNext?.o.id!==nu.id){rCut=nu;rNext=null}
   if(rNow&&!rL.some(o=>o.id===rNow.id))rEnd=0;
   if(!rL.length&&leadLi){leadLi.remove();leadLi=rNow=null}}
@@ -1821,7 +1821,7 @@ function rotShow(p){
 /* 沒有突發時，地圖用冷色標出正在巡視的地方，跟黃色、紅色的突發分開 */
 let tourM=null;function tourAt(o){tourM?.remove();tourM=null;if(!o.tour)return;const d=el('div',{className:'spot'});d.append(el('i'),el('span',{textContent:'現場 '+o.tour}));tourM=L.marker([o.place.y,o.place.x],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:d,iconSize:[0,0]}),zIndexOffset:9000}).addTo(map)}
 function leadCard(o,s){let li;
-  if(o.tour){li=el('li',{className:'lead'});const b=el('button',{type:'button',className:'pri',textContent:'看附近畫面'}),bar=el('div',{className:'ca'}),tx=el('div',{className:'tx'}),ct=el('div',{className:'ct'});b.onclick=()=>act(o,o.place);bar.append(b);ct.append(el('em',{textContent:'各地現場'}));tx.append(ct,el('h3',{textContent:o.title}),el('p',{textContent:rL.some(x=>!x.tour)?'沒有突發，巡視各地畫面':'目前沒有查到突發，輪流看各地畫面'}));li.append(tx,bar)}
+  if(o.tour){li=el('li',{className:'lead'});const b=el('button',{type:'button',className:'pri',textContent:'看附近畫面'}),bar=el('div',{className:'ca'}),tx=el('div',{className:'tx'}),ct=el('div',{className:'ct'});b.onclick=()=>act(o,o.place);bar.append(b);ct.append(el('em',{textContent:'各地現場'}));tx.append(ct,el('h3',{textContent:o.title}),el('p',{textContent:rL.some(x=>!x.tour)?'這是各地巡視畫面，突發事件會輪流播':'目前沒有查到突發，輪流看各地畫面'}));li.append(tx,bar)}
   else li=card(o,true);
   li.prepend(s.n);shotTx(s);li.append(el('i',{className:'stay'}));return li}
 /* 地圖上標出現在播的是哪一處 */
