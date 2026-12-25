@@ -28,7 +28,11 @@ def quake():
     for e in re.findall(r'(?s)<entry>(.*?)</entry>', b)[:6]:
         i = text(re.search(r'<id>(.*?)</id>', e)[1]); u = re.search(r'href="(https://alerts\.ncdr\.nat\.gov\.tw/[^"]+\.cap)"', e)
         if i not in CAPS and u:
-            c = get(u[1]).decode('utf-8', 'replace'); v = dict(re.findall(r'<valueName>([^<]*)</valueName>\s*<value>([^<]*)</value>', c)); y, x = map(float, v['EventLatLon'].split()[0].split(','))
+            try: c = get(u[1]).decode('utf-8', 'replace')
+            except OSError:
+                if not out and not CAPS: raise
+                continue  # 這一筆下一輪再補
+            v = dict(re.findall(r'<valueName>([^<]*)</valueName>\s*<value>([^<]*)</value>', c)); y, x = map(float, v['EventLatLon'].split()[0].split(','))
             top = re.search(r'最大震度(\S+?)(\d)([級弱強])', c)
             CAPS[i] = dict(id=i, at=ms(v['EventOriginTime']), pub=ms(re.search(r'<sent>(.*?)</sent>', c)[1]), x=x, y=y, m=float(re.search(r'[\d.]+', v['EventMagnitudeDescription'])[0]), deep=v.get('EventDepth', ''), where=v.get('EventLocationName', ''), top=top[1] if top else '', lv=int(top[2]) if top else 0, lvt=(top[2] + (' 級' if top[3] == '級' else top[3])) if top else '')
         if i in CAPS: out.append(CAPS[i])
