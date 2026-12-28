@@ -1465,10 +1465,10 @@ function social(q){const k=encodeURIComponent(socQ(q)||q);return SOC.map(([n,f])
 /* 新聞線索：官方通報、地震、衛星雲團變化；電腦版另外有新聞標題與衛星熱點。先判斷哪條值得追，再排序 */
 const NEWS=new Map();let nSeen=null,nBusy=false,nLast=0;
 // [分數,類別,字詞]：越突然、越可能有傷亡的越前面
-const SUDDEN=[[95,'爆炸',/爆炸|氣爆|爆裂/],[94,'槍擊',/槍擊|開槍|槍殺|槍響/],[94,'持刀攻擊',/砍人|砍傷|砍死|隨機攻擊|持刀|刺傷|刺死/],[94,'挾持',/挾持|劫持/],[93,'重大事故',/墜機|出軌|沉船|翻船|列車.{0,6}撞/],[90,'火警',/火警|失火|大火|火燒|起火|惡火|林火|森林火災/],[88,'坍塌落石',/坍塌|倒塌|崩塌|坍方|落石|土石流|天坑|塌陷/],[84,'受困失聯',/受困|失聯|溺水|溺斃|墜谷|墜樓|搜救/],[82,'外洩中毒',/外洩|毒氣|中毒|化學/],[78,'車禍',/車禍|追撞|連環撞|翻車|翻覆|自撞|對撞|撞死|酒駕.{0,4}撞|拖撞/],[72,'淹水',/淹水|積水|溢堤|潰堤/],[66,'停電停水',/大停電|停電|停水/],[60,'道路中斷',/封閉|中斷|封路|交通管制/]];
+const SUDDEN=[[95,'爆炸',/(?<!資訊|知識|人口|訊息)爆炸(?!頭|性|力)|氣爆|爆裂/],[94,'槍擊',/槍擊|開槍|槍殺|槍響/],[94,'持刀攻擊',/砍人|砍傷|砍死|隨機攻擊|持刀|刺傷|刺死/],[94,'挾持',/挾持|劫持/],[93,'重大事故',/墜機|出軌|沉船|翻船|列車.{0,6}撞/],[90,'火警',/火警|失火|(?<!最)大火(?!車|鍋|雞|力|箭|候|腿)|火燒(?!肉|餅)|起火(?!鍋|車|雞|腿)|惡火|林火|森林火災|(?<!預防|嚴防|慎防)火災(?!險|保險)/],[88,'坍塌落石',/坍塌|倒塌|崩塌|坍方|落石|土石流|天坑|塌陷/],[84,'受困失聯',/受困|失聯|溺水|溺斃|墜谷|墜樓|搜救/],[82,'外洩中毒',/(?<!個資|資料|機密|資訊|情報|影片|名單|試題|考題|密碼|內容|文件|照片)外洩|毒氣|(?<!電腦|手機)中毒(?!品|販|梟|駕|蟲|蛇|蜂)|(?<!強|文|美|老|淨|深|進|優|惡|轉|弱|硬|簡|活|催|量|變|理)化學(?!系|家|獎|課|反應|效應|老師|博士|考)/],[78,'車禍',/車禍|追撞|連環撞|翻車|翻覆|自撞|對撞|撞死|酒駕.{0,4}撞|拖撞/],[72,'淹水',/淹水|積水(?!稻|田|庫|果|域)|溢堤|潰堤/],[66,'停電停水',/停電(?!動|影|視|梯|競|池)|停水(?!果|泥|產)/],[60,'道路中斷',/封閉|中斷|封路|交通管制/]];
 const OLD=/判刑|起訴|一審|二審|三審|定讞|判賠|羈押|交保|開庭|回顧|周年|週年|演練|演習|呼籲|專家|如何|詐|統計|去年|前年|宣導|研判是舊|遊戲|電影|股|獎|聖誕|跨年|登場|園遊會/;
 // 後續、評論、人物報導：不是現場正在發生，往後放也不自動錄影
-const FOLLOW=/探視|慰問|籲|保障|保險|補助|修法|究責|檢討|家屬|告別|頭七|生前|暴言|發聲|私下|曝光|真相|內幕|網戰|身分|背景|後續|隔天|隔日|落網|聲押|羈押|獲准|送辦|移送|起訴|判刑|複驗|尋獲|獲救|落幕|送醫不治|回應|道歉|懲處|批|質詢/;
+const FOLLOW=/強化(?!玻璃)|將設|將推|研擬|推動|防範|預防|政策|預算|探視|慰問|籲|保障|保險|補助|修法|究責|檢討|家屬|告別|頭七|生前|暴言|發聲|私下|曝光|真相|內幕|網戰|身分|背景|後續|隔天|隔日|落網|聲押|羈押|獲准|送辦|移送|起訴|判刑|複驗|尋獲|獲救|落幕|送醫不治|回應|道歉|懲處|批|質詢/;
 const FAM={爆炸:'火',火警:'火',外洩中毒:'火'};
 const CAPV={地震:92,海嘯:99,土石流:86,大規模崩塌:86,淹水:78,颱風:90,降雨:72,雷雨:80,鐵路事故:88,高鐵事故:90,道路封閉:62,停電:64,停水:40,行動電話中斷:50,市話通訊中斷:45,林火:88,火災:90,疏散避難:92,國家級:95,空襲:99,輻射:97,低溫:48,強風:46,濃霧:44,高溫:46,水庫放流:30,河川高水位:74,傳染病:40,停班停課:85,開設:55,枯旱:30,水位:60,藍色警戒:30,空氣品質:35,交通:50};
 const TAG={o:'官方通報',d:'消防局 119 案件，狀況待查證',m:'媒體報導，待查證',s:'衛星判讀，待查證',r:'高速公路局即時事件',b:'警廣路況，待查證',h:'Google 搜尋趨勢，待查證',p:'PTT 貼文，待查證',q:'中央氣象署地震報告',e:'歐洲地震中心自動測報，等氣象署確認'};
@@ -1477,6 +1477,10 @@ const cityList=()=>PLACES.filter(p=>p[5]===3).map(p=>p[0]);
 // 從文字找地點：要有縣市、鄉鎮，或三個字以上的地名才算，避免亂猜
 function whereIs(t){const r=places(t).filter(p=>p.z===3||p.z===1||norm(p.n).length>=3||p.k.length>=3);return r[0]||null}
 const toSpot=(p)=>({n:p.n,c:p.c||'',t:p.t||'',x:p.x,y:p.y,z:p.z??3,label:p.label});
+// 消防局跨縣市支援時，地址會寫成「桃園市新北市林口區」：以後面那個縣市為準。寫國道幾公里的，直接對到那個里程
+function fdAt(a){const L=cityList(),has=t=>L.find(c=>norm(t).startsWith(norm(c)));let t=a.addr,c=a.city;for(let o;(o=has(t))&&has(t.slice(o.length));)t=t.slice(o.length);c=has(t)||c;
+  const k=t.match(/(\d+(?:\.\d+)?)\s*(?:公里|[Kk])/),n=t.match(/(?:國道|國)\s*([0-9一二三四五六八十]+)\s*號?/),W={一:1,二:2,三:3,四:4,五:5,六:6,八:8,十:10},R=/五楊/.test(t)?'國道1號五股楊梅':n?`國道${W[n[1]]||n[1]}號`:/中山高/.test(t)?'國道1號':/北二高|福爾摩沙高/.test(t)?'國道3號':'';
+  return{t,c,m:k&&R?mileAt(R,+k[1]):null}}
 function put(o){const a=NEWS.get(o.id),n={...a,...o,first:a?.first||Date.now()};
   // 反覆追同一件事：出動變多、狀態改變、更多媒體報導，都記下來
   if(a){const t=[];let big=false;
@@ -1520,9 +1524,9 @@ const grabJ=async u=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?
 async function relay(){
   const L=await Promise.all([LOCAL?grabJ('/api/news'):null,!LOCAL||nTurn===0?grabJ(CLOUD+'?t='+Math.floor(Date.now()/12e4)):null]);if(L[1])cloudAt=L[1].at;for(const x of[L[1],L[0]])for(const k in x?.src||{})SRCT[k]=Math.max(SRCT[k]||0,x.src[k]);
   const d={cap:[],news:[],fire:[],fd:[],road:[],hot:[],ptt:[],rail:[],quake:[]};for(const x of[L[1],L[0]])if(x)for(const k in d)d[k].push(...x[k]||[]);
-  for(const a of d.fd){const r=places(a.addr),p=r.find(p=>p.z===4&&p.c===a.city&&p.t&&norm(a.addr).includes(norm(p.t)))||r.find(p=>p.z===1&&p.c===a.city)||r.find(p=>p.z===3&&norm(p.n)===norm(a.city))||null,no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊|離開/.test(a.st),now=Date.now()-a.at<36e5;
-    put({id:'D'+a.id,kind:'d',score:(no?15:a.kind==='火災'?70:74)+(a.n>=20?22:a.n>=10?16:a.n>=5?10:a.n>=3?4:a.n?-12:0)-(/雜草|廢棄物/.test(a.sub)?15:0)-(end?10:0),low:no,title:`${a.addr}${a.kind}${a.sub?`（${a.sub}）`:''}`,at:a.at,src:a.city+'政府消防局',url:a.url,
-      why:!a.n?`${a.city}消防局沒有公布出動幾隊${a.st?'。目前：'+a.st:''}`:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,log:a.log?.length>=(NEWS.get('D'+a.id)?.log?.length||0)?a.log:NEWS.get('D'+a.id)?.log,n:a.n,st:a.st,place:a.x?{n:p?.n||a.city,c:a.city,t:p?.t||'',x:a.x,y:a.y,z:4}:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:a.addr.slice(3)+a.kind})}
+  for(const a of d.fd){const f=fdAt(a),r=places(f.t),p=r.find(p=>p.z===4&&p.c===f.c&&p.t&&norm(f.t).includes(norm(p.t)))||r.find(p=>p.z===1&&p.c===f.c)||r.find(p=>p.z===3&&norm(p.n)===norm(f.c))||null,no=/誤|謊/.test(a.sub),end=/返隊|完成|歸隊|離開/.test(a.st),now=Date.now()-a.at<36e5;
+    put({id:'D'+a.id,kind:'d',score:(no?15:a.kind==='火災'?70:74)+(a.n>=20?22:a.n>=10?16:a.n>=5?10:a.n>=3?4:a.n?-12:0)-(/雜草|廢棄物/.test(a.sub)?15:0)-(end?10:0),low:no,title:`${f.t}${a.kind}${a.sub?`（${a.sub}）`:''}`,at:a.at,src:a.city+'政府消防局',url:a.url,
+      why:!a.n?`${a.city}消防局沒有公布出動幾隊${a.st?'。目前：'+a.st:''}`:`出動 ${a.n} 隊，${no?'消防局註記是誤報':a.n>=10?'規模很大，優先追':a.n>=5?'規模大，值得追':a.n>=3?'多隊出動，留意後續':'規模小，先觀察'}${a.st?'。目前：'+a.st:''}`,log:a.log?.length>=(NEWS.get('D'+a.id)?.log?.length||0)?a.log:NEWS.get('D'+a.id)?.log,n:a.n,st:a.st,place:a.x?{n:p?.n||a.city,c:a.city,t:p?.t||'',x:a.x,y:a.y,z:4}:f.m?{n:f.t.slice(3),c:f.m.county,t:f.m.town,x:f.m.x,y:f.m.y,z:4}:p&&toSpot(p),sudden:a.n>=5&&now&&!end&&!no,q:f.t.slice(3)+a.kind})}
   for(const a of (d.cap||[]).sort((a,b)=>a.at-b.at)){if(/氣象署/.test(a.by)&&!/海嘯/.test(a.title))continue; // 警特報已直接讀氣象署
     const road=a.title==='道路封閉';if(!road&&Date.now()-a.at>864e5)continue;
     const p=whereIs(a.text);put({id:'N'+(road||a.title==='水庫放流'?a.title+(p?p.n:a.id):a.id),kind:'o',score:capScore(a.title)-(road&&Date.now()-a.at>864e5?30:0),title:a.title+(p?'：'+p.n:''),at:a.at,src:a.by,url:a.url,why:a.title==='水庫放流'?'下游河邊不要靠近':road&&Date.now()-a.at>864e5?'封閉中，已經好幾天':'官方已發布',text:a.text.slice(0,150),place:p&&toSpot(p),sudden:/地震|海嘯|火災|林火|土石流|鐵路事故|高鐵事故|疏散/.test(a.title)})}
