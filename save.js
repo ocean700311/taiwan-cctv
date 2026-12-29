@@ -5,12 +5,14 @@ const PHONE=IOS||/Android/.test(navigator.userAgent),canTab=!PHONE&&!!(navigator
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 let rec=null,busy=false;
 const clean=()=>cur&&cur.open&&['img','snap'].includes(cur.mode);
+// 電腦版監視台能直接存的：不經過瀏覽器的分享視窗，不用按允許
+const direct=c=>LOCAL&&(canRec(c)||c.mode==='sat');
 function saveBar(c){
-  const ok=['img','snap','frame','air','sat'].includes(c.mode),way=ok&&(clean()||canTab);
+  const ok=['img','snap','frame','air','sat'].includes(c.mode),way=ok&&(direct(c)||clean()||canTab);
   $('#save').hidden=!way;let t='';
   if(!ok)t=c.mode.startsWith('yt')?'YouTube 直播不提供下載，需要檔案請向這個頻道索取':c.mode==='link'?'這支只能在官方網站看，這裡沒辦法下載':'';
   else if(!way)t=c.mode==='snap'||c.mode==='air'||c.mode==='sat'?'這個機關不讓網頁直接存檔，請開啟原圖後長按儲存':PHONE?'這個機關不讓手機網頁直接存檔，請用手機內建的螢幕截圖或螢幕錄影，或改用電腦下載':'這個瀏覽器不能存這支畫面，請改用 Chrome 或 Edge';
-  else t='要在新聞播出，請先取得提供單位同意';
+  else t=(!direct(c)&&!clean()?'這支要先在跳出的視窗按「允許」才能存。':'')+'要在新聞播出，請先取得提供單位同意';
   $('#saveNote').textContent=t;$('#saveNote').hidden=!t;
   const o=$('#saveRaw');o.hidden=way||!['snap','air','sat'].includes(c.mode);o.href=c.mode!=='snap'?c.pic||c.off:c.url;
 }
@@ -48,8 +50,32 @@ async function grab(scr,ar,cls){
   }catch(e){end();throw e}
 }
 const board=s=>{const k=Math.min(1,1920/s.w),c=el('canvas');c.width=Math.round(s.w*k/2)*2;c.height=Math.round(s.h*k/2)*2;return c};
+const post=async(u,d)=>{try{return await(await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})).json()}catch{return{ok:0,msg:'監視台沒有回應，請重新打開監視台'}}};
+const mmss=n=>`${two(Math.floor(n/60))}:${two(n%60)}`;
+// 監視台直接存：kind 是 one（錄影）或 photo（照片）
+async function direSave(c,kind){
+  const b=$(kind==='one'?'#rec':'#shot'),other=$(kind==='one'?'#shot':'#rec'),word=b.textContent,mine=()=>cur===c,t0=Date.now();let id,ask=false;busy=true;
+  const me={state:'recording',stop(){me.state='inactive';ask=true;if(id)post('/api/end',{id});if(mine()){b.textContent='存檔中…';b.classList.remove('on');b.classList.add('busy')}if(rec===me)rec=null}};
+  b.classList.add('busy');b.textContent=kind==='one'?'連線中…':'存檔中…';other.disabled=true;
+  const r=await post('/api/'+kind,{key:c.key,pic:c.pic});let d={s:'fail'},bad=0;
+  if(r.ok){id=r.id;if(kind==='one'){rec=me;busy=false}
+    if(ask)me.stop();
+    while(1){
+      try{const q=await fetch('/api/one/'+id);if(!q.ok)throw 0;d=await q.json();bad=0}catch{if(++bad>8){d={s:'fail'};break}}
+      if(d.s==='done'||d.s==='fail')break;
+      const w=Math.floor((Date.now()-t0)/1000);if(kind==='one'&&d.s==='wait'&&!ask&&mine()&&w>2)b.textContent=`連線中… ${w} 秒`;
+      if(d.s==='rec'&&!ask&&mine()){b.classList.remove('busy');b.classList.add('on');b.textContent='停止並下載 '+mmss(d.t)}
+      await sleep(400)}}
+  if(rec===me)rec=null;if(kind==='photo'||!r.ok)busy=false;
+  b.classList.remove('busy','on');b.textContent=word;other.disabled=false;
+  if(!r.ok)return toast(r.msg);
+  if(d.s!=='done')return toast(ask?'還沒錄到畫面就停止了，沒有存檔':'這支現在沒有畫面，沒有存到，請換一支');
+  // 在 Claude 視窗裡下載會多跳一個「另存」，改成直接打開資料夾並選好檔案；一般瀏覽器照常下載
+  if(/Claude\//.test(navigator.userAgent))post('/api/open',{id});else{const a=el('a',{href:'/api/file/'+id,download:d.name});document.body.append(a);a.click();a.remove()}
+  toast(`存好了（${d.size>1048576?(d.size/1048576).toFixed(1)+' MB':Math.ceil(d.size/1024)+' KB'}）`);recState();
+}
 async function photo(){
-  if(busy||rec||!cur)return;busy=true;const c=cur,b=$('#shot');b.classList.add('busy');b.textContent='存檔中…';let s;
+  if(busy||rec||!cur)return;if(direct(cur))return direSave(cur,'photo');busy=true;const c=cur,b=$('#shot');b.classList.add('busy');b.textContent='存檔中…';let s;
   try{s=await source();const k=board(s);s.draw(k.getContext('2d'));s.end();
     const blob=await new Promise(r=>k.toBlob(r,'image/jpeg',.95));if(!blob)throw new Error('存檔失敗，請再試一次');await give(blob,fname(c,'jpg'))}
   catch(e){s?.end();toast(e.message)}
@@ -57,7 +83,7 @@ async function photo(){
 }
 async function record(){
   if(rec)return stopRec();
-  if(busy||!cur)return;busy=true;const c=cur;let s;
+  if(busy||!cur)return;if(direct(cur))return cur===SAT?$('#sSave').click():direSave(cur,'one');busy=true;const c=cur;let s;
   try{
     s=await source();if(cur!==c){s.end();busy=false;return}
     if(c===SAT&&!await satLoop())throw new Error('這段時間的雲圖不夠，換一個時間試試');

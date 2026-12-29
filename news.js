@@ -3,7 +3,7 @@
 const NEWS=new Map();let nSeen=null,nBusy=false,nLast=0;
 // [分數,類別,字詞]：越突然、越可能有傷亡的越前面
 const SUDDEN=[[95,'爆炸',/(?<!資訊|知識|人口|訊息)爆炸(?!頭|性|力)|氣爆|爆裂/],[94,'槍擊',/槍擊|開槍|槍殺|槍響/],[94,'持刀攻擊',/砍人|砍傷|砍死|隨機攻擊|持刀|刺傷|刺死/],[94,'挾持',/挾持|劫持/],[93,'重大事故',/墜機|出軌|沉船|翻船|列車.{0,6}撞/],[90,'火警',/火警|失火|(?<!最)大火(?!車|鍋|雞|力|箭|候|腿)|火燒(?!肉|餅)|起火(?!鍋|車|雞|腿)|惡火|林火|森林火災|(?<!預防|嚴防|慎防)火災(?!險|保險)/],[88,'坍塌落石',/坍塌|倒塌|崩塌|坍方|落石|土石流|天坑|塌陷/],[84,'受困失聯',/受困|失聯|溺水|溺斃|墜谷|墜樓|搜救/],[82,'外洩中毒',/(?<!個資|資料|機密|資訊|情報|影片|名單|試題|考題|密碼|內容|文件|照片)外洩|毒氣|(?<!電腦|手機)中毒(?!品|販|梟|駕|蟲|蛇|蜂)|(?<!強|文|美|老|淨|深|進|優|惡|轉|弱|硬|簡|活|催|量|變|理)化學(?!系|家|獎|課|反應|效應|老師|博士|考)/],[78,'車禍',/車禍|追撞|連環撞|翻車|翻覆|自撞|對撞|撞死|酒駕.{0,4}撞|拖撞/],[72,'淹水',/淹水|積水(?!稻|田|庫|果|域)|溢堤|潰堤/],[66,'停電停水',/停電(?!動|影|視|梯|競|池)|停水(?!果|泥|產)/],[60,'道路中斷',/封閉|中斷|封路|交通管制/]];
-const OLD=/判刑|法官(?!.{0,8}(?:砍|刺|撞|槍|挾持|受傷|送醫))|(?:法院|地院|高院|檢方|檢察官)(?:判|認|裁|駁|撤|審|不)|判決|改判|輕判|重判|判他|判她|被判|敗訴|勝訴|上訴|出庭|無罪|有罪|求刑|求償|國賠|理賠|詐保|起訴|一審|二審|三審|定讞|判賠|羈押|交保|開庭|回顧|周年|週年|演練|演習|呼籲|專家|如何|詐|統計|去年|前年|宣導|研判是舊|遊戲|電影|股|獎|聖誕|跨年|登場|園遊會/;
+const OLD=/判刑|法官(?!.{0,8}(?:砍|刺|撞|槍|挾持|受傷|送醫))|(?:法院|地院|高院|檢方|檢察官)(?:判|認|裁|駁|撤|審|不)|判決|改判|輕判|重判|判他|判她|被判|敗訴|勝訴|上訴|出庭|無罪|有罪|求刑|緩刑|賠償|賠[\d,一二三四五六七八九十百千]+(?:多|餘)?[萬元億]|求償|國賠|理賠|詐保|起訴|一審|二審|三審|定讞|判賠|羈押|交保|開庭|回顧|周年|週年|演練|演習|呼籲|專家|如何|詐|統計|去年|前年|宣導|研判是舊|遊戲|電影|股|獎|聖誕|跨年|登場|園遊會/;
 // 後續、評論、人物報導：不是現場正在發生，往後放也不自動錄影
 const FOLLOW=/強化(?!玻璃)|將設|將推|研擬|推動|防範|預防|政策|預算|探視|慰問|籲|保障|保險|補助|修法|究責|檢討|家屬|告別|頭七|生前|暴言|發聲|私下|曝光|真相|內幕|網戰|身分|背景|後續|隔天|隔日|落網|聲押|羈押|獲准|送辦|移送|起訴|判刑|複驗|尋獲|獲救|落幕|送醫不治|回應|道歉|懲處|批|質詢/;
 const FAM={爆炸:'火',火警:'火',外洩中毒:'火'};
@@ -237,12 +237,11 @@ $('#bell').onclick=async()=>{if(!('Notification'in window))return toast('這個�
 if('Notification'in window&&Notification.permission==='granted')$('#bell').hidden=true;
 
 /* 電腦版直接錄影：不用按允許，存進「錄影」資料夾 */
-const canRec=c=>['img','snap','air'].includes(c.mode)||(c.mode==='frame'&&/^https:\/\/(motoretag\.taichung|cctv5\.itc\.tbkc|trafficcctv\.nantou)\./.test(c.url));
+const canRec=c=>['img','snap','air'].includes(c.mode)||(c.mode==='frame'&&/^https:\/\/(motoretag\.taichung|cctv5\.itc\.tbkc|trafficcctv\.nantou|dfm\.ardswc)\./.test(c.url));
 async function recNear(p,label,auto){
   const keys=nearCams(p).filter(([,c])=>canRec(c)).slice(0,10).map(([,c])=>c.key);if(!keys.length)return toast('附近沒有能直接錄的鏡頭');
   try{const r=await(await fetch('/api/rec',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keys,label,want:6,sec:120})})).json();toast(r.ok?`${auto?'自動':''}開始錄附近畫面，2 分鐘後存好`:r.msg);recState()}catch{toast('錄影程式沒有回應，請重新打開監視台')}}
-let rsT=0;async function recState(){clearTimeout(rsT);if(!LOCAL)return;try{const d=await(await fetch('/api/state')).json(),b=$('#recS');b.hidden=!d.run&&!d.last;b.textContent=d.run?d.left?`正在錄 ${d.run} 支，剩 ${d.left} 秒`:'正在存檔…':`已存好 ${d.last} 支影片，打開資料夾`;b.classList.toggle('on',!!d.run);if(d.run)rsT=setTimeout(recState,2000)}catch{}}
-$('#wallRec').onclick=()=>{if(!wallAt)return;if(!LOCAL)return wallSave();recNear(wallAt,wallAt.label);
-  // 臺北市等播放頁程式不能直接錄，改用螢幕錄影一起存
-  if(canTab&&[...document.querySelectorAll('#wallGrid figure')].some(f=>f.cam.mode==='frame'&&!canRec(f.cam)))wallSave()};$('#recS').onclick=()=>fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+let rsT=0;async function recState(){clearTimeout(rsT);if(!LOCAL)return;try{const d=await(await fetch('/api/state')).json(),b=$('#recS');b.hidden=!d.run&&!d.last;b.textContent=d.run?d.left?`正在錄 ${d.run} 支，剩 ${d.left} 秒`:'正在存檔…':`已存好 ${d.last} ${d.what||'支影片'}，打開資料夾`;b.classList.toggle('on',!!d.run);if(d.run)rsT=setTimeout(recState,2000)}catch{}}
+// 電腦版一律由監視台直接錄，不跳出允許；附近全是不能直接錄的（臺北市），才用擷取分頁
+$('#wallRec').onclick=()=>{if(!wallAt)return;if(!LOCAL||(canTab&&!nearCams(wallAt).some(([,c])=>canRec(c))))return wallSave();recNear(wallAt,wallAt.label)};$('#recS').onclick=()=>fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
 $('#autoBox').hidden=!LOCAL;
