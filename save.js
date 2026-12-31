@@ -70,10 +70,35 @@ async function direSave(c,kind){
   b.classList.remove('busy','on');b.textContent=word;other.disabled=false;
   if(!r.ok)return toast(r.msg);
   if(d.s!=='done')return toast(ask?'還沒錄到畫面就停止了，沒有存檔':'這支現在沒有畫面，沒有存到，請換一支');
-  // 在 Claude 視窗裡下載會多跳一個「另存」，改成直接打開資料夾並選好檔案；一般瀏覽器照常下載
+  handOver(id,d);
+}
+// 在 Claude 視窗裡下載會多跳一個「另存」，改成直接打開資料夾並選好檔案；一般瀏覽器照常下載
+function handOver(id,d){
   if(/Claude\//.test(navigator.userAgent))post('/api/open',{id});else{const a=el('a',{href:'/api/file/'+id,download:d.name});document.body.append(a);a.click();a.remove()}
   toast(`存好了（${d.size>1048576?(d.size/1048576).toFixed(1)+' MB':Math.ceil(d.size/1024)+' KB'}）`);recState();
 }
+/* 一鍵下載：每個畫面旁邊都有，按一下自動錄 30 秒、自動存好；再按一下就提早存 */
+const DL=new Map(),DSEC=30,still=c=>c.mode==='air'||(c.k===4&&c.mode==='snap');
+function dlBtn(c){
+  if(c.mode.startsWith('yt'))return el('span',{className:'nodl',textContent:'不提供下載'});
+  if(!direct(c)){const b=el('button',{type:'button',className:'dl in',textContent:'點進去存'});b.onclick=()=>show(c,true);return b}
+  const b=el('button',{type:'button',className:'dl'});b.cam=c;b.onclick=()=>dlGo(c);dlSet(b);return b}
+function dlSet(b){const c=b.cam,d=DL.get(c.key),p=still(c);b.classList.toggle('busy',!!d&&d.s!=='rec'&&d.s!=='done');b.classList.toggle('on',d?.s==='rec');b.classList.toggle('ok',d?.s==='done');
+  b.textContent=!d?p?'下載照片':'下載影片':d.s==='rec'?`錄影中 ${d.left} 秒`:d.s==='done'?'已存好':d.s==='save'||p?'存檔中…':'連線中…'}
+function dlPaint(){document.querySelectorAll('.dl').forEach(b=>b.cam&&dlSet(b));
+  const L=[...DL.values()].filter(d=>d.s!=='done'),b=$('#recS');if(L.length&&!recRun){
+    // 按鈕自己就在畫面上倒數，不必再浮一顆蓋住鏡頭名稱
+    const on=new Set([...document.querySelectorAll('.dl')].filter(x=>x.cam&&x.checkVisibility()).map(x=>x.cam.key));b.hidden=[...DL].every(([k,d])=>d.s==='done'||on.has(k));b.classList.add('on');b.textContent=`正在下載 ${L.length} 支`+(L.some(d=>d.s==='rec')?`，剩 ${Math.max(...L.map(d=>d.left))} 秒`:'')}}
+async function dlGo(c){
+  const was=DL.get(c.key);if(was){if(was.s==='rec'){was.s='save';post('/api/end',{id:was.id});dlPaint()}return}
+  const p=still(c),d={s:'wait',left:DSEC};DL.set(c.key,d);dlPaint();if(!p)toast('正在錄 30 秒，錄完自動存好');
+  const r=await post(p?'/api/photo':'/api/one',{key:c.key,sec:DSEC});let q={s:'fail'},bad=0;
+  if(r.ok){d.id=r.id;while(1){
+    try{const x=await fetch('/api/one/'+r.id);if(!x.ok)throw 0;q=await x.json();bad=0}catch{if(++bad>8){q={s:'fail'};break}}
+    if(q.s==='done'||q.s==='fail')break;
+    if(d.s!=='save'&&q.s==='rec'){d.left=Math.max(0,DSEC-q.t);d.s=d.left?'rec':'save'}dlPaint();await sleep(400)}}
+  if(q.s==='done'){d.s='done';dlPaint();handOver(r.id,q);await sleep(4000)}else{toast(r.ok?'這支現在沒有畫面，沒有存到，請換一支':r.msg);recState()}
+  DL.delete(c.key);dlPaint();setTimeout(()=>{if(!DL.size&&!recRun&&!rec)$('#recS').hidden=true},6000)}
 async function photo(){
   if(busy||rec||!cur)return;if(direct(cur))return direSave(cur,'photo');busy=true;const c=cur,b=$('#shot');b.classList.add('busy');b.textContent='存檔中…';let s;
   try{s=await source();const k=board(s);s.draw(k.getContext('2d'));s.end();

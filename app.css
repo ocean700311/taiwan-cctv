@@ -122,12 +122,14 @@ select{height:44px;border:0;border-radius:8px;background:var(--p2);padding:0 12p
 #wall{position:fixed;left:var(--sw,380px);right:0;top:var(--hd,72px);bottom:0;overflow:auto;background:var(--bg);z-index:900;padding:16px 18px 20px;animation:up .28s cubic-bezier(.2,.8,.2,1)}
 #wall:has(~#view:not([hidden])){visibility:hidden}
 .wh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.wh h2{margin:0;flex:1 1 200px;font-size:22px;line-height:1.3}
-#wallRec{background:var(--red);color:#fff;font-weight:700}#wallRec:hover{background:#ff4733}#wallBig{display:none}
+#wallRec{background:var(--p3);font-weight:700}#wallBig{display:none}
 #wallS{margin:8px 0 14px}
 #wallGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px 12px}#wallGrid figure{margin:0;border-radius:10px;overflow:hidden;background:var(--p1)}#wallGrid .none{color:var(--ink2)}
 .tv{position:relative;overflow:hidden;aspect-ratio:16/9;background:#000}.tv img,.tv iframe,.tv canvas{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
 .tv .wait{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#0f1314 30%,#33403f 50%,#0f1314 70%) 0/300% 100%;animation:run 1.4s linear infinite}.tv .off{animation:none;background:#0f1314}.tv a{color:var(--go)}
 .big{display:block;width:100%;background:none;white-space:normal;text-align:left;border-radius:0;padding:9px 12px 11px}.big b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.big span{font-size:14px;color:var(--ink2)}
+.cp{display:flex;align-items:center;gap:8px;padding-right:10px}.cp .big{flex:1;min-width:0}
+.dl{flex:none;min-height:44px;padding:0 14px;background:var(--red);color:#fff;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.dl:hover{background:#ff4733}.dl.in{background:var(--p3)}.dl.on{box-shadow:0 0 0 2px #fff inset}.dl.ok{background:#1f7a4d}.dl.busy{background:linear-gradient(90deg,#2a3233 30%,#7d2a20 50%,#2a3233 70%) 0/300% 100%;animation:run 1.1s linear infinite}.nodl{flex:none;font-size:14px;color:var(--ink2)}body.wcap .dl,body.wcap .nodl{display:none}
 #wallMore{margin-top:14px}#wallCap{display:none}
 @media(min-width:1200px){
  #wallBig{display:block}

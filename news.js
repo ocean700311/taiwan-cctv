@@ -241,7 +241,7 @@ const canRec=c=>['img','snap','air'].includes(c.mode)||(c.mode==='frame'&&/^http
 async function recNear(p,label,auto){
   const keys=nearCams(p).filter(([,c])=>canRec(c)).slice(0,10).map(([,c])=>c.key);if(!keys.length)return toast('附近沒有能直接錄的鏡頭');
   try{const r=await(await fetch('/api/rec',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keys,label,want:6,sec:120})})).json();toast(r.ok?`${auto?'自動':''}開始錄附近畫面，2 分鐘後存好`:r.msg);recState()}catch{toast('錄影程式沒有回應，請重新打開監視台')}}
-let rsT=0;async function recState(){clearTimeout(rsT);if(!LOCAL)return;try{const d=await(await fetch('/api/state')).json(),b=$('#recS');b.hidden=!d.run&&!d.last;b.textContent=d.run?d.left?`正在錄 ${d.run} 支，剩 ${d.left} 秒`:'正在存檔…':`已存好 ${d.last} ${d.what||'支影片'}，打開資料夾`;b.classList.toggle('on',!!d.run);if(d.run)rsT=setTimeout(recState,2000)}catch{}}
+let rsT=0,recRun=0;async function recState(){clearTimeout(rsT);if(!LOCAL)return;try{const d=await(await fetch('/api/state')).json(),b=$('#recS');recRun=d.run;b.hidden=!d.run&&!d.last;b.textContent=d.run?d.left?`正在錄 ${d.run} 支，剩 ${d.left} 秒`:'正在存檔…':`已存好 ${d.last} ${d.what||'支影片'}，打開資料夾`;b.classList.toggle('on',!!d.run);if(d.run)rsT=setTimeout(recState,2000)}catch{}}
 // 電腦版一律由監視台直接錄，不跳出允許；附近全是不能直接錄的（臺北市），才用擷取分頁
 $('#wallRec').onclick=()=>{if(!wallAt)return;if(!LOCAL||(canTab&&!nearCams(wallAt).some(([,c])=>canRec(c))))return wallSave();recNear(wallAt,wallAt.label)};$('#recS').onclick=()=>fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
 $('#autoBox').hidden=!LOCAL;

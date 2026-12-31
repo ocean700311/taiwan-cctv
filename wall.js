@@ -16,7 +16,7 @@ function wallOpen(p){wallAt={...p,list:nearCams(p)};wallDraw()}
 function wallDraw(){
   const w=wallAt;if(!w)return;hideView();wallStop();$('#wall').hidden=false;$('#wall').scrollTop=0;
   $('#wallT').textContent=`離「${w.label}」最近的畫面`;$('#wallBig').textContent=document.body.classList.contains('wide')?'縮回右邊':'放大看';$('#wallS').replaceChildren(...social(w.q||w.label));
-  wallQ=[...w.list];const wr=$('#wallRec');wr.hidden=!wallQ.length;shots=null;wr.textContent=LOCAL?'全部錄下來':canTab?'全部下載':'下載照片';
+  wallQ=[...w.list];const wr=$('#wallRec');wr.hidden=!wallQ.length;shots=null;wr.textContent=LOCAL?'全部下載':canTab?'全部下載':'下載照片';
   if(!wallQ.length){$('#wallGrid').append(el('p',{className:'none',textContent:'20 公里內沒有能直接播的公開鏡頭，請看「找鏡頭」，或用上面的按鈕找現場畫面'}));$('#wallMore').hidden=true;return}
   wallFill(innerWidth<=820?4:6)}
 function wallFill(n){for(let i=0;i<n&&wallQ.length;i++)wallTile(...wallQ.shift());$('#wallMore').hidden=!wallQ.length}
@@ -24,7 +24,7 @@ function wallTile(d,c,before=null,G=$('#wallGrid'),Q=wallQ){
   const f=el('figure'),s=el('div',{className:'tv'}),m=el('span',{className:'wait',textContent:'連線中…'}),b=el('button',{type:'button',className:'big'});
   f.cam=c;f.className=c.mode==='yt'?'yt':'';
   b.append(el('b',{textContent:c.name}),el('span',{textContent:[c.ap&&d<1?'就在這一帶':(c.ap?'約 ':'')+dist(d),c.county+c.town,c.mode==='yt'?'直播':c.mode==='air'||(c.k===4&&c.mode==='snap')?'定時照片':'即時'].join('　')}));
-  b.onclick=()=>show(c,true);s.append(m);f.append(s,b);G.insertBefore(f,before);
+  b.onclick=()=>show(c,true);s.append(m);const cp=el('div',{className:'cp'});cp.append(b,dlBtn(c));f.append(s,cp);G.insertBefore(f,before);
   const on_=()=>f.isConnected,ok=()=>m.remove();
   const bad=()=>{if(!on_())return;const nx=Q.shift(),P=f.parentNode;if(nx){const at=f.nextSibling;f.remove();wallTile(...nx,at,P,Q)}else{m.className='wait off';m.textContent='現在沒有畫面';s.append(m)}};
   if(c.mode==='yt'&&FILE){m.className='wait off';m.replaceChildren(el('a',{href:'https://www.youtube.com/watch?v='+c.url,target:'_blank',rel:'noopener',textContent:'到 YouTube 看直播'}));return}

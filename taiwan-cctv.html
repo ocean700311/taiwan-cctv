@@ -810,12 +810,14 @@ select{height:44px;border:0;border-radius:8px;background:var(--p2);padding:0 12p
 #wall{position:fixed;left:var(--sw,380px);right:0;top:var(--hd,72px);bottom:0;overflow:auto;background:var(--bg);z-index:900;padding:16px 18px 20px;animation:up .28s cubic-bezier(.2,.8,.2,1)}
 #wall:has(~#view:not([hidden])){visibility:hidden}
 .wh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}.wh h2{margin:0;flex:1 1 200px;font-size:22px;line-height:1.3}
-#wallRec{background:var(--red);color:#fff;font-weight:700}#wallRec:hover{background:#ff4733}#wallBig{display:none}
+#wallRec{background:var(--p3);font-weight:700}#wallBig{display:none}
 #wallS{margin:8px 0 14px}
 #wallGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px 12px}#wallGrid figure{margin:0;border-radius:10px;overflow:hidden;background:var(--p1)}#wallGrid .none{color:var(--ink2)}
 .tv{position:relative;overflow:hidden;aspect-ratio:16/9;background:#000}.tv img,.tv iframe,.tv canvas{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
 .tv .wait{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#0f1314 30%,#33403f 50%,#0f1314 70%) 0/300% 100%;animation:run 1.4s linear infinite}.tv .off{animation:none;background:#0f1314}.tv a{color:var(--go)}
 .big{display:block;width:100%;background:none;white-space:normal;text-align:left;border-radius:0;padding:9px 12px 11px}.big b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.big span{font-size:14px;color:var(--ink2)}
+.cp{display:flex;align-items:center;gap:8px;padding-right:10px}.cp .big{flex:1;min-width:0}
+.dl{flex:none;min-height:44px;padding:0 14px;background:var(--red);color:#fff;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.dl:hover{background:#ff4733}.dl.in{background:var(--p3)}.dl.on{box-shadow:0 0 0 2px #fff inset}.dl.ok{background:#1f7a4d}.dl.busy{background:linear-gradient(90deg,#2a3233 30%,#7d2a20 50%,#2a3233 70%) 0/300% 100%;animation:run 1.1s linear infinite}.nodl{flex:none;font-size:14px;color:var(--ink2)}body.wcap .dl,body.wcap .nodl{display:none}
 #wallMore{margin-top:14px}#wallCap{display:none}
 @media(min-width:1200px){
  #wallBig{display:block}
@@ -982,7 +984,7 @@ body.wcap #wallGrid .yt{display:none}body.wcap #wallGrid figure{border-radius:0}
     <li>地震：中央氣象署地震報告（經國家災害防救科技中心示警平台）；即時測報 EMSC-CSEM SeismicPortal，https://www.seismicportal.eu 。不是地震預警</li>
   </ul>
   <p><b>要用在新聞播出：</b>請先向畫面資訊裡的提供單位或頻道取得同意，並註明來源。臺北市的路口影像另有加值利用申請規定。</p>
-  <p><b>下載：</b>有「下載照片」「錄影下載」的鏡頭都能存檔。電腦版監視台由程式直接存，不用按允許，檔案同時放在「錄影」資料夾。用公開網址看、或是臺北市的路口鏡頭，會問要不要分享這個分頁，按允許就好，存下來只有鏡頭畫面。錄影一次最長 10 分鐘，沒有聲音。YouTube 和只能在官方網站看的鏡頭不提供下載。</p>
+  <p><b>下載：</b>電腦版監視台每個畫面旁邊都有紅色的「下載影片」，按一下就自動錄 30 秒、自動存好；想早點停，再按一下。要錄更久，點進畫面按「錄影下載」。有「下載照片」「錄影下載」的鏡頭都能存檔。電腦版監視台由程式直接存，不用按允許，檔案同時放在「錄影」資料夾。用公開網址看、或是臺北市的路口鏡頭，會問要不要分享這個分頁，按允許就好，存下來只有鏡頭畫面。錄影一次最長 10 分鐘，沒有聲音。YouTube 和只能在官方網站看的鏡頭不提供下載。</p>
   <p><b>突發事件怎麼找：</b>在搜尋欄打一句話，例如「陽明山大爆炸」，會認出地點，由近到遠列出鏡頭。認錯地點時，按搜尋欄下方的其他地點就能換。也可以在地圖上按右鍵（手機長按），找離那個點最近的鏡頭。</p>
   <p><b>附近畫面：</b>按「搜尋」會把最近的幾支同時播出來，沒畫面的自動換下一支。電腦按「全部下載」會錄成一段並排影片，最長 1 分鐘；手機只能存部分鏡頭的照片。</p>
   <p><b>新聞線索：</b>雲端定時查臺北、臺中、彰化、南投、嘉義市消防局的 119 案件、臺鐵行車狀況、各機關防災通報、衛星熱點和 Google 搜尋趨勢，保留 24 小時。國道即時事件、警廣路況和高雄、桃園、苗栗、嘉義縣消防局不讓國外主機連線，只有電腦版查得到；電腦版開著時每 1 分鐘查。每個來源現在通不通、為什麼不能自動查，都列在新聞線索最下面的「消息來源清單」。「熱議」是大家正在搜尋的關鍵字和 PTT 突發貼文標題，只代表很多人在談，不代表是真的。119 案件是剛受理的內容，可能是誤報；救護案件不收，地點只到路名。同一件案子會一直追，出動隊數增加、狀態改變，或更多媒體報導，會標「有新進展」。網頁開著時每 1 分鐘更新，還會檢查中央氣象署警特報、地震和衛星雲溫。標「待查證」的是電腦自動整理或衛星判讀，還沒有人確認，播出前一定要向消防、警察或主管機關查證。地震取自美國地質調查所的自動測報，正式數字以中央氣象署為準。</p>
@@ -1086,10 +1088,35 @@ async function direSave(c,kind){
   b.classList.remove('busy','on');b.textContent=word;other.disabled=false;
   if(!r.ok)return toast(r.msg);
   if(d.s!=='done')return toast(ask?'還沒錄到畫面就停止了，沒有存檔':'這支現在沒有畫面，沒有存到，請換一支');
-  // 在 Claude 視窗裡下載會多跳一個「另存」，改成直接打開資料夾並選好檔案；一般瀏覽器照常下載
+  handOver(id,d);
+}
+// 在 Claude 視窗裡下載會多跳一個「另存」，改成直接打開資料夾並選好檔案；一般瀏覽器照常下載
+function handOver(id,d){
   if(/Claude\//.test(navigator.userAgent))post('/api/open',{id});else{const a=el('a',{href:'/api/file/'+id,download:d.name});document.body.append(a);a.click();a.remove()}
   toast(`存好了（${d.size>1048576?(d.size/1048576).toFixed(1)+' MB':Math.ceil(d.size/1024)+' KB'}）`);recState();
 }
+/* 一鍵下載：每個畫面旁邊都有，按一下自動錄 30 秒、自動存好；再按一下就提早存 */
+const DL=new Map(),DSEC=30,still=c=>c.mode==='air'||(c.k===4&&c.mode==='snap');
+function dlBtn(c){
+  if(c.mode.startsWith('yt'))return el('span',{className:'nodl',textContent:'不提供下載'});
+  if(!direct(c)){const b=el('button',{type:'button',className:'dl in',textContent:'點進去存'});b.onclick=()=>show(c,true);return b}
+  const b=el('button',{type:'button',className:'dl'});b.cam=c;b.onclick=()=>dlGo(c);dlSet(b);return b}
+function dlSet(b){const c=b.cam,d=DL.get(c.key),p=still(c);b.classList.toggle('busy',!!d&&d.s!=='rec'&&d.s!=='done');b.classList.toggle('on',d?.s==='rec');b.classList.toggle('ok',d?.s==='done');
+  b.textContent=!d?p?'下載照片':'下載影片':d.s==='rec'?`錄影中 ${d.left} 秒`:d.s==='done'?'已存好':d.s==='save'||p?'存檔中…':'連線中…'}
+function dlPaint(){document.querySelectorAll('.dl').forEach(b=>b.cam&&dlSet(b));
+  const L=[...DL.values()].filter(d=>d.s!=='done'),b=$('#recS');if(L.length&&!recRun){
+    // 按鈕自己就在畫面上倒數，不必再浮一顆蓋住鏡頭名稱
+    const on=new Set([...document.querySelectorAll('.dl')].filter(x=>x.cam&&x.checkVisibility()).map(x=>x.cam.key));b.hidden=[...DL].every(([k,d])=>d.s==='done'||on.has(k));b.classList.add('on');b.textContent=`正在下載 ${L.length} 支`+(L.some(d=>d.s==='rec')?`，剩 ${Math.max(...L.map(d=>d.left))} 秒`:'')}}
+async function dlGo(c){
+  const was=DL.get(c.key);if(was){if(was.s==='rec'){was.s='save';post('/api/end',{id:was.id});dlPaint()}return}
+  const p=still(c),d={s:'wait',left:DSEC};DL.set(c.key,d);dlPaint();if(!p)toast('正在錄 30 秒，錄完自動存好');
+  const r=await post(p?'/api/photo':'/api/one',{key:c.key,sec:DSEC});let q={s:'fail'},bad=0;
+  if(r.ok){d.id=r.id;while(1){
+    try{const x=await fetch('/api/one/'+r.id);if(!x.ok)throw 0;q=await x.json();bad=0}catch{if(++bad>8){q={s:'fail'};break}}
+    if(q.s==='done'||q.s==='fail')break;
+    if(d.s!=='save'&&q.s==='rec'){d.left=Math.max(0,DSEC-q.t);d.s=d.left?'rec':'save'}dlPaint();await sleep(400)}}
+  if(q.s==='done'){d.s='done';dlPaint();handOver(r.id,q);await sleep(4000)}else{toast(r.ok?'這支現在沒有畫面，沒有存到，請換一支':r.msg);recState()}
+  DL.delete(c.key);dlPaint();setTimeout(()=>{if(!DL.size&&!recRun&&!rec)$('#recS').hidden=true},6000)}
 async function photo(){
   if(busy||rec||!cur)return;if(direct(cur))return direSave(cur,'photo');busy=true;const c=cur,b=$('#shot');b.classList.add('busy');b.textContent='存檔中…';let s;
   try{s=await source();const k=board(s);s.draw(k.getContext('2d'));s.end();
@@ -1445,7 +1472,7 @@ function wallOpen(p){wallAt={...p,list:nearCams(p)};wallDraw()}
 function wallDraw(){
   const w=wallAt;if(!w)return;hideView();wallStop();$('#wall').hidden=false;$('#wall').scrollTop=0;
   $('#wallT').textContent=`離「${w.label}」最近的畫面`;$('#wallBig').textContent=document.body.classList.contains('wide')?'縮回右邊':'放大看';$('#wallS').replaceChildren(...social(w.q||w.label));
-  wallQ=[...w.list];const wr=$('#wallRec');wr.hidden=!wallQ.length;shots=null;wr.textContent=LOCAL?'全部錄下來':canTab?'全部下載':'下載照片';
+  wallQ=[...w.list];const wr=$('#wallRec');wr.hidden=!wallQ.length;shots=null;wr.textContent=LOCAL?'全部下載':canTab?'全部下載':'下載照片';
   if(!wallQ.length){$('#wallGrid').append(el('p',{className:'none',textContent:'20 公里內沒有能直接播的公開鏡頭，請看「找鏡頭」，或用上面的按鈕找現場畫面'}));$('#wallMore').hidden=true;return}
   wallFill(innerWidth<=820?4:6)}
 function wallFill(n){for(let i=0;i<n&&wallQ.length;i++)wallTile(...wallQ.shift());$('#wallMore').hidden=!wallQ.length}
@@ -1453,7 +1480,7 @@ function wallTile(d,c,before=null,G=$('#wallGrid'),Q=wallQ){
   const f=el('figure'),s=el('div',{className:'tv'}),m=el('span',{className:'wait',textContent:'連線中…'}),b=el('button',{type:'button',className:'big'});
   f.cam=c;f.className=c.mode==='yt'?'yt':'';
   b.append(el('b',{textContent:c.name}),el('span',{textContent:[c.ap&&d<1?'就在這一帶':(c.ap?'約 ':'')+dist(d),c.county+c.town,c.mode==='yt'?'直播':c.mode==='air'||(c.k===4&&c.mode==='snap')?'定時照片':'即時'].join('　')}));
-  b.onclick=()=>show(c,true);s.append(m);f.append(s,b);G.insertBefore(f,before);
+  b.onclick=()=>show(c,true);s.append(m);const cp=el('div',{className:'cp'});cp.append(b,dlBtn(c));f.append(s,cp);G.insertBefore(f,before);
   const on_=()=>f.isConnected,ok=()=>m.remove();
   const bad=()=>{if(!on_())return;const nx=Q.shift(),P=f.parentNode;if(nx){const at=f.nextSibling;f.remove();wallTile(...nx,at,P,Q)}else{m.className='wait off';m.textContent='現在沒有畫面';s.append(m)}};
   if(c.mode==='yt'&&FILE){m.className='wait off';m.replaceChildren(el('a',{href:'https://www.youtube.com/watch?v='+c.url,target:'_blank',rel:'noopener',textContent:'到 YouTube 看直播'}));return}
@@ -1730,7 +1757,7 @@ const canRec=c=>['img','snap','air'].includes(c.mode)||(c.mode==='frame'&&/^http
 async function recNear(p,label,auto){
   const keys=nearCams(p).filter(([,c])=>canRec(c)).slice(0,10).map(([,c])=>c.key);if(!keys.length)return toast('附近沒有能直接錄的鏡頭');
   try{const r=await(await fetch('/api/rec',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keys,label,want:6,sec:120})})).json();toast(r.ok?`${auto?'自動':''}開始錄附近畫面，2 分鐘後存好`:r.msg);recState()}catch{toast('錄影程式沒有回應，請重新打開監視台')}}
-let rsT=0;async function recState(){clearTimeout(rsT);if(!LOCAL)return;try{const d=await(await fetch('/api/state')).json(),b=$('#recS');b.hidden=!d.run&&!d.last;b.textContent=d.run?d.left?`正在錄 ${d.run} 支，剩 ${d.left} 秒`:'正在存檔…':`已存好 ${d.last} ${d.what||'支影片'}，打開資料夾`;b.classList.toggle('on',!!d.run);if(d.run)rsT=setTimeout(recState,2000)}catch{}}
+let rsT=0,recRun=0;async function recState(){clearTimeout(rsT);if(!LOCAL)return;try{const d=await(await fetch('/api/state')).json(),b=$('#recS');recRun=d.run;b.hidden=!d.run&&!d.last;b.textContent=d.run?d.left?`正在錄 ${d.run} 支，剩 ${d.left} 秒`:'正在存檔…':`已存好 ${d.last} ${d.what||'支影片'}，打開資料夾`;b.classList.toggle('on',!!d.run);if(d.run)rsT=setTimeout(recState,2000)}catch{}}
 // 電腦版一律由監視台直接錄，不跳出允許；附近全是不能直接錄的（臺北市），才用擷取分頁
 $('#wallRec').onclick=()=>{if(!wallAt)return;if(!LOCAL||(canTab&&!nearCams(wallAt).some(([,c])=>canRec(c))))return wallSave();recNear(wallAt,wallAt.label)};$('#recS').onclick=()=>fetch('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
 $('#autoBox').hidden=!LOCAL;
@@ -1831,7 +1858,7 @@ function rotPick(){
   if(rCut){const o=rCut;rCut=null;o.cut=1;return o}
   const now=Date.now(),l=rL.filter(o=>o.id!==rNow?.id&&!(now-rBad.get(o.id)<3e5)),big=l.find(rBig);
   return big&&!(rNow&&rBig(rNow))?big:l.sort((a,b)=>(rSeen.get(a.id)||0)-(rSeen.get(b.id)||0))[0]} // 沒播過的先，再來是最久沒播的
-const wallFree=()=>innerWidth>=1200&&!rOff&&!cur&&!rec&&(!wallAt||wallAt.auto)&&!(Date.now()-wallAt?.pin<9e4)&&!/\b(wide|wcap)\b/.test(document.body.className);
+const wallFree=()=>innerWidth>=1200&&!rOff&&!cur&&!rec&&!DL.size&&(!wallAt||wallAt.auto)&&!(Date.now()-wallAt?.pin<9e4)&&!/\b(wide|wcap)\b/.test(document.body.className);
 async function rotPrep(o){
   const p=rNext={o,done:false},s=(shotOf(o,RSH),RSH.get(o.id)),pic=(async()=>{s.good=0;while(s.L.length&&!s.good)await shotGo(s,3)})();
   if(wallFree()){const q=nearCams(o.place).filter(([,c])=>['img','snap'].includes(c.mode)),g=el('div',{hidden:true});p.list=[...q];p.q=q;p.g=g;$('#wall').append(g);for(let i=0;i<4&&q.length;i++)wallTile(...q.shift(),null,g,q)}
@@ -1843,7 +1870,7 @@ function rotShow(p){
   rNext=null;rNow=o;rSeen.set(o.id,Date.now());const stay=big?HOLD:ROT;rEnd=Date.now()+stay;li.style.setProperty('--stay',stay+'ms');
   if(leadLi)leadLi.replaceWith(li);else $('#newsL').prepend(li);leadLi=li;if(was&&box.scrollTop>was)box.scrollTop+=li.offsetHeight-was;
   if(p.g){if(wallFree()&&p.g.isConnected){const g=$('#wallGrid'),old=[...g.children];wallAt={x:o.place.x,y:o.place.y,label:o.tour||o.place.n,q:o.q||o.place.n,auto:1,list:p.list};$('#wallT').textContent=`離「${wallAt.label}」最近的畫面`;
-      $('#wallS').replaceChildren(...social(wallAt.q));$('#wallBig').textContent='放大看';const r=$('#wallRec');r.hidden=false;r.textContent=LOCAL?'全部錄下來':canTab?'全部下載':'下載照片';shots=null;
+      $('#wallS').replaceChildren(...social(wallAt.q));$('#wallBig').textContent='放大看';const r=$('#wallRec');r.hidden=false;r.textContent=LOCAL?'全部下載':canTab?'全部下載':'下載照片';shots=null;
       old.forEach(f=>f.querySelectorAll('img').forEach(i=>{i.onload=i.onerror=null;i.src='data:,'}));g.replaceChildren(...p.g.children);p.g.remove();wallQ=p.q;$('#wallMore').hidden=!wallQ.length;$('#wall').hidden=false}
     else drop(p.g)}
   tourAt(o);onAir()}
@@ -1852,12 +1879,12 @@ let tourM=null;function tourAt(o){tourM?.remove();tourM=null;if(!o.tour)return;c
 function leadCard(o,s){let li;
   if(o.tour){li=el('li',{className:'lead'});const b=el('button',{type:'button',className:'pri',textContent:'看附近畫面'}),bar=el('div',{className:'ca'}),tx=el('div',{className:'tx'}),ct=el('div',{className:'ct'});b.onclick=()=>act(o,o.place);bar.append(b);ct.append(el('em',{textContent:'各地現場'}));tx.append(ct,el('h3',{textContent:o.title}),el('p',{textContent:rL.some(x=>!x.tour)?'這是各地巡視畫面，突發事件會輪流播':'目前沒有查到突發，輪流看各地畫面'}));li.append(tx,bar)}
   else li=card(o,true);
-  li.prepend(s.n);shotTx(s);li.append(el('i',{className:'stay'}));return li}
+  li.prepend(s.n);shotTx(s);if(s.c&&direct(s.c))li.querySelector('.ca .pri')?.after(dlBtn(s.c));li.append(el('i',{className:'stay'}));return li}
 /* 地圖上標出現在播的是哪一處 */
 function onAir(){for(const c of clues)c.d.classList.toggle('now',c.o.id===rNow?.id)}
 setInterval(()=>{
-  if(wallAt?.until<Date.now()&&!cur&&!rec)wallClose();
-  if(document.hidden||cur&&innerWidth<=820||!rL.length||rNow&&nOpen.has(rNow.id))return;
+  if(wallAt?.until<Date.now()&&!cur&&!rec&&!DL.size)wallClose();
+  if(document.hidden||cur&&innerWidth<=820||!rL.length||rNow&&DL.size||rNow&&nOpen.has(rNow.id))return;
   if(!rNext){const o=rotPick();if(o)rotPrep(o)}else if(rNext.done&&(Date.now()>=rEnd||rNext.o.cut))rotShow(rNext)},400);
 /* 點了右欄就先停 90 秒給你看；按關閉就不再自動打開 */
 $('#wall').addEventListener('pointerdown',e=>{if(wallAt?.auto&&!e.target.closest('#wallClose')){wallAt.pin=Date.now();delete wallAt.until}});
